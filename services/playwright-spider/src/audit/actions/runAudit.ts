@@ -1,11 +1,13 @@
 import type { AuditRepository } from "../repositories/auditRepository";
 import createPlaywrightCrawler from "./crawlerFactory";
-import type { EventPublisher } from "../repositories/eventPublisher";
+import type { EventPayload, EventPublisher } from "../repositories/eventPublisher";
 import { crawlerMap } from "../services/crawlerMap";
 import { createAuditService } from "../services/auditService";
 import { createPerformCleanUpAction } from "./performCleanUp";
 import { createArtifactStorage } from "../services/artifactStorage";
 import { wasCancelledExternally } from "./cancellationGuard";
+import { canonicalizeRequestUniqueKey } from "../utils/canonicalizeRequestUniqueKey";
+import { EventEnum } from "@equalsite/types";
 import path from "node:path";
 import type { StorageConfig } from "../../config";
 
@@ -36,9 +38,16 @@ export const createRunAuditAction = (
                 return;
             }
 
+            let firstPageError: string | undefined;
             const crawler = createPlaywrightCrawler({
                 auditId,
-                eventPublisher,
+                eventPublisher: async (event) => {
+                    if (event.type === EventEnum.PageFailed) {
+                        firstPageError ??= (event.payload as EventPayload<typeof EventEnum.PageFailed>).errorMessage;
+                    }
+
+                    await eventPublisher(event);
+                },
                 artifactDirectory,
                 options: audit.options
             });
@@ -47,9 +56,16 @@ export const createRunAuditAction = (
 
             try {
                 await auditService.startAudit(audit)
-                await crawler.run(audit.urls);
+                await crawler.run(audit.urls.map((url) => canonicalizeRequestUniqueKey({ url })));
 
                 if (wasCancelledExternally(await auditRepository.find(auditId))) {
+                    return;
+                }
+
+                // With no scanned page there is nothing to report on, and completing the audit
+                // would give the site a perfect score.
+                if (crawler.stats.state.requestsFinished === 0 && firstPageError !== undefined) {
+                    await auditService.failAudit(audit, firstPageError);
                     return;
                 }
 
