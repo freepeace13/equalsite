@@ -1,13 +1,15 @@
-import { createContext, ReactNode, useContext, useState } from "react";
-import { AuditRequestModal } from "./audit-request-modal";
+import { createContext, type ReactNode, useContext, useState } from 'react';
+import { AuditRequestModal } from './audit-request-modal';
 
 type AuditRequestContextValue = {
     isOpen: boolean;
     open: () => void;
     close: () => void;
-}
+};
 
-const AuditRequestContext = createContext<AuditRequestContextValue | undefined>(undefined);
+const AuditRequestContext = createContext<AuditRequestContextValue | undefined>(
+    undefined,
+);
 
 export interface Props {
     children: ReactNode;
@@ -20,16 +22,15 @@ export function AuditRequestProvider({ children }: Props) {
     const close = () => setIsOpen(false);
 
     return (
-        <AuditRequestContext.Provider value={{
-            isOpen,
-            open,
-            close
-        }}>
+        <AuditRequestContext.Provider
+            value={{
+                isOpen,
+                open,
+                close,
+            }}
+        >
             {children}
-            <AuditRequestModal
-                open={isOpen}
-                onOpenChange={setIsOpen}
-            />
+            <AuditRequestModal open={isOpen} onOpenChange={setIsOpen} />
         </AuditRequestContext.Provider>
     );
 }
@@ -37,7 +38,9 @@ export function AuditRequestProvider({ children }: Props) {
 export function useAuditRequestForm() {
     const context = useContext(AuditRequestContext);
     if (!context) {
-        throw new Error('Make sure you wrapped your componnt with AuditRequestProvider.');
+        throw new Error(
+            'Make sure you wrapped your component with AuditRequestProvider.',
+        );
     }
     return context;
 }

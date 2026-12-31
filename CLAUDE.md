@@ -6,7 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Equalsite is a full-stack web accessibility auditing platform: users submit a URL, a headless-browser
 crawler runs WCAG checks via axe-core on every page, progress streams live to the browser, and the
-result is a scored, remediation-oriented report.
+result is a scored, remediation-oriented report. It is open source (AGPL-3.0) and self-hosted: there are
+no plans, billing, or per-tier limits, and nothing may assume a particular domain or operator.
 
 It's a **pnpm + Turbo monorepo**:
 
@@ -34,21 +35,18 @@ Browser (React/Inertia) → Laravel HTTP API → SpiderClient (HTTP, Bearer CRAW
     → crawler-api (Express) → enqueue BullMQ job → crawler-worker
     → Playwright + Crawlee crawl → axe-core scan per page
     → XADD progress events to Redis Stream (equalsite:crawler:events)
-Laravel `php artisan crawler:listen` blocks on XREADGROUP, turns stream events into
+Laravel `php artisan spider:listen` blocks on XREADGROUP, turns stream events into
 Laravel domain events, and broadcasts them over Soketi (Pusher-protocol WebSocket) to the browser.
-The worker zips Crawlee datasets locally before publishing `audit.completed`. Laravel's
-`AuditStatusSubscriber::handleAuditCompleted` reacts to that event by pulling the zip from the
-crawler-api (`GET /api/v1/download/:auditId`, Bearer `CRAWLER_SECRET`), extracting it via
-`UnzipCrawlerArtifacts`, and queueing `ProcessAuditArtifacts` to parse axe JSON and upsert
-`audit_violations`. The crawler-api deletes its copy of the zip once the download completes.
+The worker publishes each audit's Crawlee dataset and screenshots to shared artifact storage
+(`audits/{id}/…`, a Docker volume or an S3 bucket) before emitting `audit.completed`. Laravel's
+`AuditReactor` then queues `ProcessAuditArtifacts`, which reads them through the `audit_artifacts` disk
+and upserts `audit_violations`.
 ```
 
-Key implication: **`php artisan crawler:listen` must be running** for live progress/status updates to
-reach the browser — it's not automatic like a normal queue worker. In Docker Compose it needs to be
-started manually (see Setup below); it isn't part of the `web` container's supervisord processes.
+`spider:listen` must be running for live progress and status updates. It starts with the `web`
+container in development (supervisord) and is its own service, `crawler-listen`, in `compose.prod.yaml`.
 
-Cross-service HTTP calls (`Laravel → crawler-api`, including the artifact download) are all
-authenticated with a shared `CRAWLER_SECRET` bearer token.
+Cross-service HTTP calls (`Laravel → crawler-api`) are authenticated with a shared `CRAWLER_SECRET` bearer token.
 
 Why this shape (don't "simplify" it away without reading these first):
 - Crawling is isolated behind its own API + worker because Playwright is resource-heavy and needs to
@@ -65,8 +63,7 @@ Why this shape (don't "simplify" it away without reading these first):
   queue position).
 - `audit_violations` — one row per unique axe rule per audit; impact, description, help URL, failure
   summary, affected DOM nodes (`AsNodeCollection` cast, deduplicated/merged across pages by
-  `CreateAuditViolation`). Columns for AI-generated plain-English summaries exist but are unused
-  (`OPENAI_*` scaffolding, not wired up).
+  `CreateAuditViolation`). Columns for AI-generated plain-English summaries exist but are unused.
 
 ## Commands
 
@@ -127,9 +124,13 @@ component — it covers shadcn conventions, atom vs. molecule placement, which c
 ```bash
 docker compose up -d --build
 docker compose exec web php artisan migrate
-docker compose exec web php artisan crawler:listen   # required for live progress — not automatic
 ```
-Cross-service HTTP calls use `CRAWLER_SECRET` for auth; in production, `crawler-worker` also needs `AUDIT_ARTIFACTS_*` B2 credentials in the deploy host's `.env` for direct artifact publishing. The Laravel side (`web`/`horizon`/`crawler-listen`) reads that same `.env` via `env_file` and defaults to `AUDIT_ARTIFACTS_DRIVER=local` if not overridden — the deploy host's `.env` must also set `AUDIT_ARTIFACTS_DRIVER=s3` plus matching `AUDIT_ARTIFACTS_KEY`/`SECRET`/`BUCKET`/`REGION`/`ENDPOINT`, or Laravel will silently read/write an empty local disk in prod.
+Artifact storage is chosen with `AUDIT_ARTIFACTS_DRIVER` (`local` or `s3`). The crawler and Laravel must
+agree on it: `compose.prod.yaml` passes the same value to both, plus the shared `audit-artifacts` volume.
+The two production images run as uid 1000 so each can delete the other's files there.
+
+Browser-side WebSocket settings come from `App\Support\ClientConfig` at request time, not from `VITE_*`
+build variables, so one image works on any domain. Don't add instance-specific build-time variables.
 
 Vite must run **on the host**, not in the container — the app embeds `http://127.0.0.1:5174/` asset
 URLs, which only resolve from the host: `pnpm --filter @equalsite/web dev`.
@@ -142,9 +143,9 @@ to eyeball UI changes themselves, or hand-roll Playwright only if explicitly ask
 ## Conventions worth knowing before editing
 
 - **Action classes over fat controllers** in `apps/web`: `app/Actions/Audit/` (`CreateAudit`,
-  `CancelAudit`, `UnzipCrawlerArtifacts`) hold orchestration logic; controllers stay thin.
+  `CancelAudit`) hold orchestration logic; controllers stay thin.
 - Stream event → domain event wiring lives in `app/Listeners/` and is dispatched from
-  `app/Console/Commands/ConsumeCrawlerStreams.php` (`crawler:listen`). If you add a new crawler event
+  `app/Console/Commands/SpiderListenCommand.php` (`spider:listen`). If you add a new crawler event
   type, it needs an entry in `@equalsite/types` (`src/events.ts`), a case in the crawler worker
   (`src/audit/services/auditService.ts` and friends), and a listener in `app/Listeners/`.
 - `ioredis` in `services/playwright-spider` is pinned to the exact version `5.10.1` — do not let it
@@ -159,19 +160,11 @@ to eyeball UI changes themselves, or hand-roll Playwright only if explicitly ask
   engineering notes. Read before any backend/frontend logic work. Describes
   the current design: mandatory auth via Fortify, no guest audits
   (`audits.user_id` is required, not nullable), and the Dashboard/Sites-list/
-  Site page trio. Includes the Paddle checkout/billing flow (§2.2).
-- `docs/monetization.md` — free/Pro plan model (access-scope limits enforced
-  today; BullMQ queue priority is defined in config but not yet wired up),
-  the `MONETIZATION_ENABLED` kill switch, and the Paddle billing model. Read
-  before building plan-gating or billing-adjacent logic.
+  Site page trio.
+- `docs/self-hosting.md`, `docs/configuration.md` — operator docs. Update them, and both `.env` examples,
+  whenever a setting changes.
 - `packages/ui/README.md` — development guidelines for the shared component
   library: atoms vs. molecules, shadcn/cva conventions, which colors must stay
   literal vs. theme-driven, Storybook conventions, and the component-addition
   checklist. Read before adding or changing anything under
   `packages/ui/src/components/atoms/` or `packages/ui/src/components/molecules/`.
-- `docs/docker-native-engine-migration.md` — runbook for replacing Docker
-  Desktop with native Docker Engine on this machine, written after diagnosing
-  a virtiofs bug where rename-based file writes (the atomic save pattern most
-  editors use) never propagate into the `web` container's bind mount without
-  a manual restart. Not yet applied — read before touching local Docker setup
-  or if backend edits stop reflecting in the container.

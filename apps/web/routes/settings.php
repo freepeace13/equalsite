@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Settings\BillingController;
 use App\Http\Controllers\Settings\DataExportController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
@@ -25,15 +24,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
-
-    Route::get('settings/billing', [BillingController::class, 'edit'])
-        ->middleware('monetization.enabled')
-        ->name('billing.edit');
-
-    Route::post('settings/billing/checkout', [BillingController::class, 'checkout'])
-        ->middleware(['throttle:6,1', 'monetization.enabled'])
-        ->name('billing.checkout');
-
-    Route::delete('settings/billing/subscription', [BillingController::class, 'cancel'])
-        ->name('billing.cancel');
 });

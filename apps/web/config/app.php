@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Source Code URL
+    |--------------------------------------------------------------------------
+    |
+    | Linked from the site footer and sidebar. Equalsite is AGPL-3.0 licensed:
+    | if you run a modified version for other people, point this at the source
+    | of the version you are running.
+    |
+    */
+
+    'source_url' => env('APP_SOURCE_URL') ?: 'https://github.com/freepeace13/equalsite',
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
     |

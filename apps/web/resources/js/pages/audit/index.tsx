@@ -21,7 +21,10 @@ import {
     TableHeader,
     TableRow,
 } from '@equalsite/ui';
-import { AuditRequestProvider, useAuditRequestForm } from '@/components/audit-request';
+import {
+    AuditRequestProvider,
+    useAuditRequestForm,
+} from '@/components/audit-request';
 
 type AuditIndexProps = {
     history: HistoryRow[];
@@ -70,7 +73,7 @@ function HistoryTableRow({ row }: { row: HistoryRow }) {
     );
 }
 
-function AuditsContent({ history }: { history: HistoryRow[]; }) {
+function AuditsContent({ history }: { history: HistoryRow[] }) {
     const auditRequestForm = useAuditRequestForm();
     return (
         <>
@@ -80,9 +83,8 @@ function AuditsContent({ history }: { history: HistoryRow[]; }) {
                         your audits
                     </h1>
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        {history.length}{' '}
-                        {str.plural('audit', history.length)} run across all
-                        your sites
+                        {history.length} {str.plural('audit', history.length)}{' '}
+                        run across all your sites
                     </p>
                 </div>
                 <Button size="sm" onClick={() => auditRequestForm.open()}>
@@ -131,14 +133,14 @@ function AuditsContent({ history }: { history: HistoryRow[]; }) {
                 </>
             )}
         </>
-    )
+    );
 }
 
 export default function Index({ history }: AuditIndexProps) {
     return (
         <AuditRequestProvider>
             <Head title="Your audits" />
-            <main className="container mx-auto py-10 px-6">
+            <main className="container mx-auto px-6 py-10">
                 <AuditsContent history={history} />
             </main>
         </AuditRequestProvider>

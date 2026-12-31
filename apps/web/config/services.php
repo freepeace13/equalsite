@@ -42,6 +42,6 @@ return [
     ],
 
     'support' => [
-        'email' => env('SUPPORT_EMAIL', 'support@equalsite.app'),
+        'email' => env('SUPPORT_EMAIL') ?: env('MAIL_FROM_ADDRESS', 'hello@example.com'),
     ],
 ];

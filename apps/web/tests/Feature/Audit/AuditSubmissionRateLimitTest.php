@@ -23,27 +23,8 @@ function completeLatestAudit(User $user): void
     ])->save();
 }
 
-test('free accounts are throttled after 5 audit submissions in a minute', function () {
+test('accounts are throttled after 5 audit submissions in a minute', function () {
     $user = User::factory()->create();
-    $this->actingAs($user);
-
-    test()->mock(Spider::class)
-        ->shouldReceive('create')
-        ->times(5)
-        ->andReturnUsing(fn () => ['id' => (string) Str::uuid()]);
-
-    for ($i = 0; $i < 5; $i++) {
-        $response = $this->post(route('audit.store'), validAuditPayload(['url' => 'https://example.com']));
-        expect($response->status())->not->toBe(429);
-        completeLatestAudit($user);
-    }
-
-    $this->post(route('audit.store'), validAuditPayload(['url' => 'https://example.com']))
-        ->assertTooManyRequests();
-});
-
-test('pro accounts are throttled after 5 audit submissions in a minute', function () {
-    $user = User::factory()->pro()->create();
     $this->actingAs($user);
 
     test()->mock(Spider::class)
@@ -80,7 +61,7 @@ test('requests denied by the in-flight audit rule do not count toward the submis
     $this->post(route('audit.store'), validAuditPayload(['url' => 'https://acme.com']))
         ->assertRedirect(route('audit.progress', ['id' => 'crawler-in-flight-holder']));
 
-    // Far more than the free plan's 5/hour cap — if any of these counted,
+    // Far more than the 5/minute cap — if any of these counted,
     // the account would already be throttled by the time we check below.
     for ($i = 0; $i < 10; $i++) {
         $this->post(route('audit.store'), validAuditPayload(['url' => 'https://acme.com']))

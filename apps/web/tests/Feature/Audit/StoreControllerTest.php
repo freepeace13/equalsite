@@ -26,7 +26,7 @@ function fakeSpider(string $crawlerId = 'crawler-123'): void
 
 /**
  * Same as fakeSpider(), but captures the SpiderOptions the action actually
- * built — the only way to assert the plan-clamped maxPages/maxDepth the
+ * built — the only way to assert the maxPages/maxDepth the
  * crawler was told to use, since CreateAudit doesn't return them.
  */
 function fakeSpiderCapturing(string $crawlerId, ?SpiderOptions &$capturedOptions): void
@@ -64,9 +64,9 @@ test('an authenticated user submitting a url creates an audit owned by their own
     $response->assertRedirect(route('audit.progress', ['id' => 'crawler-owned']));
 });
 
-test('the page cap matches config/spider.php for a free account, not a plan-scoped value', function () {
+test('the page cap matches config/spider.php', function () {
     $capturedOptions = null;
-    fakeSpiderCapturing('crawler-free-pages', $capturedOptions);
+    fakeSpiderCapturing('crawler-pages', $capturedOptions);
     $user = User::factory()->create();
 
     $this->actingAs($user)->post(
@@ -77,22 +77,9 @@ test('the page cap matches config/spider.php for a free account, not a plan-scop
     expect($capturedOptions->getOptions()['maxPages'])->toBe(config('spider.page_cap'));
 });
 
-test('the page cap matches config/spider.php for a pro account', function () {
+test('the requested crawl depth is honored', function () {
     $capturedOptions = null;
-    fakeSpiderCapturing('crawler-pro-pages', $capturedOptions);
-    $user = User::factory()->pro()->create();
-
-    $this->actingAs($user)->post(
-        route('audit.store'),
-        validAuditPayload(['url' => 'https://example.com']),
-    );
-
-    expect($capturedOptions->getOptions()['maxPages'])->toBe(config('spider.page_cap'));
-});
-
-test('a free account gets its requested crawl depth honored, since crawl depth is not plan-gated', function () {
-    $capturedOptions = null;
-    fakeSpiderCapturing('crawler-free-depth', $capturedOptions);
+    fakeSpiderCapturing('crawler-depth', $capturedOptions);
     $user = User::factory()->create();
 
     $this->actingAs($user)->post(
@@ -103,53 +90,8 @@ test('a free account gets its requested crawl depth honored, since crawl depth i
     expect($capturedOptions->getOptions()['maxDepth'])->toBe(5);
 });
 
-test('pro accounts get their requested crawl depth honored', function () {
-    $capturedOptions = null;
-    fakeSpiderCapturing('crawler-pro-depth', $capturedOptions);
-    $user = User::factory()->pro()->create();
-
-    $this->actingAs($user)->post(
-        route('audit.store'),
-        validAuditPayload(['url' => 'https://example.com', 'crawlDepth' => 5]),
-    );
-
-    expect($capturedOptions->getOptions()['maxDepth'])->toBe(5);
-});
-
-test('a pro account is also blocked from re-scanning the same domain inside the rescan window', function () {
-    fakeSpider('crawler-pro-first');
-    $user = User::factory()->pro()->create();
-
-    $this->actingAs($user)->post(
-        route('audit.store'),
-        validAuditPayload(['url' => 'https://acme.com']),
-    );
-
-    // Simulate the first crawl finishing so the "1 in-flight audit" cap
-    // doesn't block the 2nd submission — we're isolating the re-scan-frequency
-    // rule here, not the in-flight rule (covered separately in AuditPolicyTest).
-    Audit::findById('crawler-pro-first')->forceFill(['status' => Status::Completed])->save();
-
-    // No 2nd Spider::create expectation is set — the request should never
-    // reach the crawler if it's denied by the re-scan rule. The rescan cap
-    // comes from config/spider.php and applies to every plan alike.
-    $response = $this->actingAs($user)->post(
-        route('audit.store'),
-        validAuditPayload(['url' => 'https://acme.com']),
-    );
-
-    $response->assertRedirect()->assertSessionHasErrors('url');
-});
-
-/**
- * CreateAudit::assertSiteCapAllowed() excludes domains the account already
- * owns from the site-cap count — only a genuinely new domain beyond the cap
- * is denied. Without that check, the site-cap count would be permanently >= 1
- * after a free account's first completed audit, blocking every future
- * re-scan of that same site before assertRescanAllowed() is ever reached.
- */
-test('a free account resubmitting to its own existing site is allowed by the site cap and reaches the re-scan rule', function () {
-    fakeSpider('crawler-free-first');
+test('a site can be re-scanned once the re-scan window has passed', function () {
+    fakeSpider('crawler-first');
     $user = User::factory()->create();
 
     $this->actingAs($user)->post(
@@ -157,24 +99,24 @@ test('a free account resubmitting to its own existing site is allowed by the sit
         validAuditPayload(['url' => 'https://acme.com']),
     );
 
-    Audit::findById('crawler-free-first')->forceFill([
+    Audit::findById('crawler-first')->forceFill([
         'status' => Status::Completed,
         'created_at' => now()->subHours(30), // well outside the rescan window
     ])->save();
 
-    fakeSpider('crawler-free-second');
+    fakeSpider('crawler-second');
 
     $response = $this->actingAs($user)->post(
         route('audit.store'),
         validAuditPayload(['url' => 'https://acme.com']),
     );
 
-    $response->assertRedirect(route('audit.progress', ['id' => 'crawler-free-second']));
-    expect(Audit::findById('crawler-free-second'))->not->toBeNull();
+    $response->assertRedirect(route('audit.progress', ['id' => 'crawler-second']));
+    expect(Audit::findById('crawler-second'))->not->toBeNull();
 });
 
-test('a free account resubmitting to its own existing site within the rescan window is blocked by the re-scan rule, not the site cap', function () {
-    fakeSpider('crawler-free-recent');
+test('re-scanning a site within the re-scan window is denied with a validation-style error', function () {
+    fakeSpider('crawler-recent');
     $user = User::factory()->create();
 
     $this->actingAs($user)->post(
@@ -182,7 +124,7 @@ test('a free account resubmitting to its own existing site within the rescan win
         validAuditPayload(['url' => 'https://acme.com']),
     );
 
-    Audit::findById('crawler-free-recent')->forceFill(['status' => Status::Completed])->save();
+    Audit::findById('crawler-recent')->forceFill(['status' => Status::Completed])->save();
 
     // No 2nd Spider::create expectation is set — the request should never
     // reach the crawler if it's denied by the re-scan rule.
@@ -232,30 +174,6 @@ test('a spider connection failure is reported and surfaced as a form error, not 
 
     $result->assertRedirect()->assertSessionHasErrors('url');
     expect(Audit::query()->count())->toBe(0);
-});
-
-test('a free account adding a genuinely new site beyond its site cap is denied with a validation-style error, not a 403', function () {
-    fakeSpider('crawler-free-site-one');
-    $user = User::factory()->create();
-
-    $this->actingAs($user)->post(
-        route('audit.store'),
-        validAuditPayload(['url' => 'https://acme.com']),
-    );
-
-    Audit::findById('crawler-free-site-one')->forceFill([
-        'status' => Status::Completed,
-        'created_at' => now()->subHours(30),
-    ])->save();
-
-    // No Spider::create expectation for a 2nd domain — the request should
-    // never reach the crawler if it's denied by the site cap.
-    $response = $this->actingAs($user)->post(
-        route('audit.store'),
-        validAuditPayload(['url' => 'https://example.org']),
-    );
-
-    $response->assertRedirect()->assertSessionHasErrors('url');
 });
 
 test('submitting a url for a blocked domain is denied with a validation-style error, not a 403', function () {

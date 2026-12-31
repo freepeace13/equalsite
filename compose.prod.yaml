@@ -1,19 +1,48 @@
+# Production / self-hosted stack. See docs/self-hosting.md.
+#
+#   ./scripts/setup-env.sh your.domain
+#   docker compose -f compose.prod.yaml build
+#   docker compose -f compose.prod.yaml up -d
+
+# Where scan artifacts live. By default the crawler writes them to the
+# audit-artifacts volume and Laravel reads them from it; set
+# AUDIT_ARTIFACTS_DRIVER=s3 to use an S3-compatible bucket instead.
+x-crawler-environment: &crawler-environment
+    NODE_ENV: production
+    STREAM_NAME: '${STREAM_NAME:-equalsite:crawler:events}'
+    CRAWLER_SECRET: '${CRAWLER_SECRET:?run scripts/setup-env.sh first}'
+    CRAWLER_PORT: '3000'
+    REDIS_HOST: '${REDIS_HOST:-redis}'
+    REDIS_PORT: '${REDIS_PORT:-6379}'
+    SENTRY_DSN: '${SENTRY_DSN:-}'
+    SENTRY_ENVIRONMENT: '${SENTRY_ENVIRONMENT:-production}'
+    STORAGE_DRIVER: '${AUDIT_ARTIFACTS_DRIVER:-local}'
+    AUDIT_ARTIFACTS_PATH: /shared/audit-artifacts
+    AUDIT_ARTIFACTS_BUCKET: '${AUDIT_ARTIFACTS_BUCKET:-}'
+    AUDIT_ARTIFACTS_REGION: '${AUDIT_ARTIFACTS_REGION:-}'
+    AUDIT_ARTIFACTS_ENDPOINT: '${AUDIT_ARTIFACTS_ENDPOINT:-}'
+    AUDIT_ARTIFACTS_KEY: '${AUDIT_ARTIFACTS_KEY:-}'
+    AUDIT_ARTIFACTS_SECRET: '${AUDIT_ARTIFACTS_SECRET:-}'
+    AUDIT_ARTIFACTS_USE_PATH_STYLE: '${AUDIT_ARTIFACTS_USE_PATH_STYLE:-true}'
+
+x-web-volumes: &web-volumes
+    - 'app-storage:/var/www/html/storage/app'
+    - 'audit-artifacts:/shared/audit-artifacts'
+
 services:
     web:
         build:
             context: .
             dockerfile: ./apps/web/docker/production/Dockerfile
-            args:
-                VITE_APP_NAME: '${VITE_APP_NAME}'
-                VITE_PUSHER_APP_KEY: '${PUSHER_APP_KEY}'
-                VITE_PUSHER_HOST: '${SOKETI_DOMAIN}'
-                VITE_PUSHER_PORT: 443
-                VITE_PUSHER_SCHEME: https
-                VITE_PUSHER_APP_CLUSTER: '${PUSHER_APP_CLUSTER}'
-        image: ghcr.io/freepeace13/equalsite-web:latest
+        image: ghcr.io/freepeace13/equalsite-web:${EQUALSITE_VERSION:-latest}
         restart: always
         stop_grace_period: 30s
         env_file: .env
+        environment:
+            AUDIT_ARTIFACTS_PATH: /shared/audit-artifacts
+            # Only this container migrates the database; the others wait for it.
+            RUN_MIGRATIONS: 'true'
+        volumes: *web-volumes
         networks:
             - equalsite
         depends_on:
@@ -30,34 +59,39 @@ services:
             interval: 30s
             timeout: 5s
             retries: 3
+            start_period: 120s
 
     horizon:
-        image: ghcr.io/freepeace13/equalsite-web:latest
+        image: ghcr.io/freepeace13/equalsite-web:${EQUALSITE_VERSION:-latest}
         command: php artisan horizon
         restart: always
         # Horizon needs time to finish in-flight jobs after SIGTERM; 10s default got it SIGKILLed mid-drain.
         stop_grace_period: 60s
         env_file: .env
+        environment:
+            AUDIT_ARTIFACTS_PATH: /shared/audit-artifacts
+        volumes: *web-volumes
         networks:
             - equalsite
         depends_on:
-            mysql:
-                condition: service_healthy
-            redis:
+            web:
                 condition: service_healthy
         mem_limit: 512m
         cpus: 1.0
 
     crawler-listen:
-        image: ghcr.io/freepeace13/equalsite-web:latest
+        image: ghcr.io/freepeace13/equalsite-web:${EQUALSITE_VERSION:-latest}
         command: php artisan spider:listen
         restart: always
         stop_grace_period: 30s
         env_file: .env
+        environment:
+            AUDIT_ARTIFACTS_PATH: /shared/audit-artifacts
+        volumes: *web-volumes
         networks:
             - equalsite
         depends_on:
-            redis:
+            web:
                 condition: service_healthy
         mem_limit: 256m
         cpus: 0.5
@@ -67,20 +101,13 @@ services:
             context: .
             dockerfile: ./services/playwright-spider/Dockerfile
             target: production
-        image: ghcr.io/freepeace13/equalsite-crawler:latest
+        image: ghcr.io/freepeace13/equalsite-crawler:${EQUALSITE_VERSION:-latest}
         command: node dist/server.js
         restart: always
-        environment:
-            NODE_ENV: production
-            STREAM_NAME: '${STREAM_NAME:-equalsite:crawler:events}'
-            CRAWLER_SECRET: '${CRAWLER_SECRET}'
-            CRAWLER_PORT: '${CRAWLER_PORT:-3000}'
-            REDIS_HOST: '${REDIS_HOST:-redis}'
-            REDIS_PORT: '${REDIS_PORT:-6379}'
-            SENTRY_DSN: '${SENTRY_DSN}'
-            SENTRY_ENVIRONMENT: '${SENTRY_ENVIRONMENT:-production}'
+        environment: *crawler-environment
         volumes:
             - 'crawler-storage:/app/services/playwright-spider/storage'
+            - 'audit-artifacts:/shared/audit-artifacts'
         depends_on:
             redis:
                 condition: service_healthy
@@ -103,27 +130,13 @@ services:
             context: .
             dockerfile: ./services/playwright-spider/Dockerfile
             target: production
-        image: ghcr.io/freepeace13/equalsite-crawler:latest
+        image: ghcr.io/freepeace13/equalsite-crawler:${EQUALSITE_VERSION:-latest}
         command: node dist/worker.js
         restart: always
-        environment:
-            NODE_ENV: production
-            STREAM_NAME: '${STREAM_NAME:-equalsite:crawler:events}'
-            CRAWLER_SECRET: '${CRAWLER_SECRET}'
-            CRAWLER_PORT: '${CRAWLER_PORT:-3000}'
-            REDIS_HOST: '${REDIS_HOST:-redis}'
-            REDIS_PORT: '${REDIS_PORT:-6379}'
-            SENTRY_DSN: '${SENTRY_DSN}'
-            SENTRY_ENVIRONMENT: '${SENTRY_ENVIRONMENT:-production}'
-            STORAGE_DRIVER: s3
-            AUDIT_ARTIFACTS_BUCKET: '${AUDIT_ARTIFACTS_BUCKET}'
-            AUDIT_ARTIFACTS_REGION: '${AUDIT_ARTIFACTS_REGION}'
-            AUDIT_ARTIFACTS_ENDPOINT: '${AUDIT_ARTIFACTS_ENDPOINT}'
-            AUDIT_ARTIFACTS_KEY: '${AUDIT_ARTIFACTS_KEY}'
-            AUDIT_ARTIFACTS_SECRET: '${AUDIT_ARTIFACTS_SECRET}'
-            AUDIT_ARTIFACTS_USE_PATH_STYLE: '${AUDIT_ARTIFACTS_USE_PATH_STYLE:-true}'
+        environment: *crawler-environment
         volumes:
             - 'crawler-storage:/app/services/playwright-spider/storage'
+            - 'audit-artifacts:/shared/audit-artifacts'
         depends_on:
             redis:
                 condition: service_healthy
@@ -134,8 +147,7 @@ services:
 
     # Infra images are pinned by digest: a floating tag re-resolving during a deploy's
     # `compose pull && up -d` recreates the container mid-deploy, breaking DNS for the
-    # service name while old app containers are still draining (Sentry getaddrinfo burst,
-    # 2026-07-26). To upgrade, update the tag AND digest together, deliberately.
+    # service name while old app containers are still draining. To upgrade, update the tag AND digest together, deliberately.
     mysql:
         image: 'mysql:8.4.10@sha256:8dbcf531a03aade657e181b9cf2f1d1803ce621a1d55610cb44cb531ab7d7db6'
         restart: always
@@ -152,9 +164,13 @@ services:
         mem_limit: 1500m
         cpus: 1.5
         healthcheck:
-            test: ['CMD', 'mysqladmin', 'ping', '-p${DB_PASSWORD}']
-            retries: 3
+            # Over TCP: during first-time setup MySQL already answers on its socket
+            # before it is ready for other containers.
+            test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-p${DB_PASSWORD}']
+            interval: 10s
+            retries: 5
             timeout: 5s
+            start_period: 120s
 
     redis:
         image: 'redis:8.8.1-alpine@sha256:8096655e437712b07503796fb64d81359256cfcff0ab29d95a7da72863786efb'
@@ -190,13 +206,12 @@ services:
         image: 'caddy:2.11.4-alpine@sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648'
         restart: always
         environment:
-            APP_DOMAIN: '${APP_DOMAIN}'
-            SOKETI_DOMAIN: '${SOKETI_DOMAIN}'
+            SITE_ADDRESS: '${SITE_ADDRESS:-${APP_DOMAIN:-localhost}}'
         ports:
-            - '80:80'
-            - '443:443'
+            - '${HTTP_PORT:-80}:80'
+            - '${HTTPS_PORT:-443}:443'
         volumes:
-            - './Caddyfile:/etc/caddy/Caddyfile'
+            - './Caddyfile:/etc/caddy/Caddyfile:ro'
             - 'caddy-data:/data'
             - 'caddy-config:/config'
         depends_on:
@@ -223,4 +238,8 @@ volumes:
     caddy-config:
         driver: local
     crawler-storage:
+        driver: local
+    audit-artifacts:
+        driver: local
+    app-storage:
         driver: local

@@ -12,10 +12,9 @@ class AuditCreateRequest extends FormRequest
      * Determine if the user is authorized to make this request.
      *
      * Always true: every create-time business rule (one-audit-in-flight,
-     * site cap, re-scan frequency) is enforced in CreateAudit instead, since
-     * all three need to surface a specific, helpful message rather than a
-     * bare 403 — see CreateAudit::assertRescanAllowed() and
-     * ::assertSiteCapAllowed().
+     * re-scan frequency) is enforced in CreateAudit instead, since both need to
+     * surface a specific, helpful message rather than a bare 403 — see
+     * CreateAudit::assertRescanAllowed().
      */
     public function authorize(): bool
     {

@@ -6,3 +6,18 @@ storage/logs
 storage/framework/cache
 storage/framework/sessions
 storage/framework/views
+
+# Never bake local secrets into an image
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+
+.claude
+.superpowers
+.ds-sync
+ds-bundle
+docs
+storage/audit-artifacts
+services/playwright-spider/storage/*

@@ -6,7 +6,6 @@ use App\Actions\Audit\CreateAudit;
 use App\Exceptions\Audit\AuditInProgressException;
 use App\Exceptions\Audit\DomainBlockedException;
 use App\Exceptions\Audit\RescanTooSoonException;
-use App\Exceptions\Audit\SiteCapExceededException;
 use App\Exceptions\Spider\SpiderException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Audit\AuditCreateRequest;
@@ -28,8 +27,6 @@ class StoreController extends Controller
             return back()
                 ->withErrors(['url' => $e->getMessage()])
                 ->with('rescanAvailableAt', $e->availableAt->toDateTimeString());
-        } catch (SiteCapExceededException $e) {
-            return back()->withErrors(['url' => $e->getMessage()]);
         } catch (DomainBlockedException $e) {
             return back()->withErrors(['url' => $e->getMessage()]);
         } catch (SpiderException $e) {

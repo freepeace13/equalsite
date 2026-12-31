@@ -21,20 +21,7 @@ const FAQ_GROUPS: FaqGroup[] = [
             },
             {
                 question: 'How long does a scan take?',
-                answer: 'Most scans finish within a few minutes, depending on how many pages your site has and your plan’s crawl depth.',
-            },
-        ],
-    },
-    {
-        title: 'Billing',
-        items: [
-            {
-                question: 'What’s the difference between Free and Pro?',
-                answer: 'Free covers a single site with a shallow crawl and a standard queue. Pro unlocks multiple sites, deeper crawls, and unlimited re-scans.',
-            },
-            {
-                question: 'How do I cancel my subscription?',
-                answer: 'From Settings → Billing, at any time — your plan stays active until the end of the current billing period.',
+                answer: 'Most scans finish within a few minutes, depending on how many pages your site has and the crawl depth you choose.',
             },
         ],
     },

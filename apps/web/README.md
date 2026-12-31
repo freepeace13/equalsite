@@ -10,8 +10,8 @@ The main Equalsite application — a **Laravel 13** backend with a **React 19** 
 |---------|----------------|
 | User auth | Laravel Fortify — registration, login, email verification, password reset, two-factor authentication |
 | Audit orchestration | Create/cancel audits via `SpiderClient` HTTP calls to the crawler API |
-| Live progress | Consumes Redis Streams (`crawler:listen`) → Laravel events → Soketi broadcast |
-| Artifact processing | Receives zipped crawler datasets, extracts axe JSON, upserts violations |
+| Live progress | Consumes Redis Streams (`spider:listen`) → Laravel events → Soketi broadcast |
+| Artifact processing | Reads crawler datasets from shared storage, parses axe JSON, upserts violations |
 | Reporting | Health score calculation, severity breakdown, remediation cluster UI |
 | Background jobs | Laravel Horizon supervises queue workers |
 
@@ -39,13 +39,15 @@ The main Equalsite application — a **Laravel 13** backend with a **React 19** 
 ```
 app/
 ├── Actions/                  # Single-purpose action classes
-│   ├── Audit/                # CreateAudit, CancelAudit, UnzipCrawlerArtifacts
+│   ├── Audit/                # CreateAudit, CancelAudit, GenerateRemediationMarkdown
+│   ├── User/                 # Account deletion and data export
 │   └── CreateAuditViolation.php
+├── AggregateRoots/, Projectors/, Reactors/, StorableEvents/   # Event-sourced audit state
 ├── Console/Commands/
-│   └── ConsumeCrawlerStreams.php   # artisan crawler:listen
+│   └── SpiderListenCommand.php     # artisan spider:listen
 ├── Events/Audit/             # Domain events (broadcast via Soketi)
 ├── Http/Controllers/
-│   └── Audit/                # ScanningController, ReportController
+│   └── Audit/, Sites/, Settings/
 ├── Jobs/
 │   └── ProcessAuditArtifacts.php
 ├── Listeners/                # Stream event → DB state + broadcast
@@ -68,7 +70,7 @@ app/
 
 ### Event pipeline
 
-The `crawler:listen` artisan command blocks on a Redis Stream consumer group and dispatches Laravel events:
+The `spider:listen` artisan command blocks on a Redis Stream consumer group and dispatches Laravel events:
 
 | Stream event | Laravel handler | Effect |
 |--------------|-----------------|--------|
@@ -90,7 +92,7 @@ All audit events implementing `ShouldBroadcast` are pushed to the `audit-{id}-sc
 ],
 ```
 
-`SpiderClient` uses an `Http::spider()` macro to call `POST /api/v1/audit`, `DELETE /api/v1/audit/{id}`, and `GET /api/v1/download/{id}`. On `audit.completed`, `AuditStatusSubscriber` downloads the finished artifact zip from the crawler-api, extracts it via `UnzipCrawlerArtifacts`, and dispatches `ProcessAuditArtifacts` to parse it into violation records — Laravel pulls the data rather than the crawler pushing it.
+`SpiderClient` uses an `Http::spider()` macro to call `POST /api/v1/audit`, `DELETE /api/v1/audit/{id}`, and `GET /api/v1/healthcheck`. On `audit.completed`, `AuditReactor` dispatches `ProcessAuditArtifacts`, which reads the results from the `audit_artifacts` disk and stores them as violation records.
 
 ---
 
@@ -98,12 +100,14 @@ All audit events implementing `ShouldBroadcast` are pushed to the `audit-{id}-sc
 
 | Route | Page | Description |
 |-------|------|-------------|
-| `/` | `welcome` | Landing — "Test your site" |
-| `/dashboard` | `dashboard` | Authenticated home (requires verified email) |
-| `/audit/create` | `audit/scan-request` | Submit a URL for scanning |
-| `/audit/{id}` | `audit/scan-progress` | Live progress with Echo WebSocket updates |
-| `/audit/{id}/report` | `audit/report` | Completed audit — score, violations, remediation clusters |
+| `/` | `welcome` | Landing page with the audit form |
+| `/dashboard` | `dashboard` | Overview across all sites |
+| `/sites`, `/sites/{domain}` | `sites/index`, `sites/show` | Site list, and one site's history and trend |
+| `/audit` | `audit/index` | All audits |
+| `/audit/{id}/progress` | `audit/progress` | Live progress over WebSocket |
+| `/audit/{id}` | `audit/show` | Completed report |
 | `/settings/*` | `settings/*` | Profile, security, appearance |
+| `/faq`, `/contact`, `/terms`, `/privacy-policy`, `/security`, `/accessibility-statement` | same name | Public pages |
 
 Reporting UI lives in `resources/js/components/reporting/` — remediation clusters, breadcrumbs, score gauge, and severity breakdowns. WebSocket event types are imported from `@equalsite/types` for end-to-end type safety with the crawler.
 
@@ -112,10 +116,11 @@ Reporting UI lives in `resources/js/components/reporting/` — remediation clust
 ## Routes
 
 ```
-POST   /audit                  → ScanningController@store
-GET    /audit/{id}             → ScanningController@progress
-DELETE /audit/{id}             → ScanningController@cancel
-GET    /audit/{id}/report      → ReportController@show
+POST   /audit                       → Audit\StoreController
+DELETE /audit/{id}                  → Audit\CancelController
+GET    /audit/{id}/progress         → Audit\ProgressController
+GET    /audit/{id}                  → Audit\ShowController
+GET    /audit/{id}/export-markdown  → Audit\ExportMarkdownController
 ```
 
 Fortify handles all `/login`, `/register`, `/two-factor-challenge`, etc.
@@ -131,10 +136,10 @@ From the monorepo root:
 ```bash
 docker compose up -d --build
 docker compose exec web php artisan migrate
-docker compose exec web php artisan crawler:listen   # required for live events
 ```
 
-The `web` container runs PHP's built-in server, Vite, and Horizon via supervisord.
+The `web` container runs PHP's built-in server, Horizon, and `spider:listen` via supervisord. Run Vite on
+your machine with `pnpm --filter @equalsite/web dev`.
 
 ### Native
 
@@ -148,7 +153,7 @@ php artisan migrate
 # Run concurrently (or use composer dev script):
 php artisan serve
 php artisan queue:listen
-php artisan crawler:listen
+php artisan spider:listen
 pnpm dev               # Vite dev server
 ```
 
@@ -184,9 +189,11 @@ pnpm add <package> --filter web
 | Variable | Purpose |
 |----------|---------|
 | `CRAWLER_HOST` / `CRAWLER_PORT` | Crawler API endpoint (Docker: `crawler-api:3000`) |
-| `CRAWLER_SECRET` | Bearer token for all crawler-api requests (create/cancel/download) |
-| `STREAM_NAME` | Redis stream consumed by `crawler:listen` |
-| `PUSHER_*` / `VITE_PUSHER_*` | Soketi connection for Laravel Echo |
+| `CRAWLER_SECRET` | Bearer token for all crawler-api requests |
+| `STREAM_NAME` | Redis stream consumed by `spider:listen` |
+| `PUSHER_*` | How Laravel reaches Soketi |
+| `PUSHER_CLIENT_*` | Where the browser opens its WebSocket; empty means the page's own origin |
+| `AUDIT_ARTIFACTS_*` | Where crawler results are stored; must match the crawler |
 | `QUEUE_CONNECTION` | Default: `database` (Horizon still uses Redis for metrics) |
 
 ---
@@ -197,8 +204,8 @@ pnpm add <package> --filter web
 # Inside Docker
 docker compose exec web php artisan test
 
-# Native
-composer test
+# Native, without a database server
+DB_CONNECTION=sqlite DB_DATABASE=:memory: ./vendor/bin/pest
 ```
 
 Tests use Pest with Laravel's testing helpers. Factories exist for `User` and `Audit`.
@@ -207,9 +214,9 @@ Tests use Pest with Laravel's testing helpers. Factories exist for `User` and `A
 
 ## Notable design choices
 
-**Action classes over fat controllers** — `CreateAudit`, `CancelAudit`, and `UnzipCrawlerArtifacts` encapsulate orchestration logic, keeping controllers thin.
+**Action classes over fat controllers** — `CreateAudit` and `CancelAudit` encapsulate orchestration logic, keeping controllers thin.
 
-**Redis Stream consumer as a long-running artisan command** — Rather than polling or webhooks for every progress tick, a dedicated `crawler:listen` process maps durable stream events to Laravel's event system. This decouples the crawler's publish rate from HTTP request handling.
+**Redis Stream consumer as a long-running artisan command** — Rather than polling or webhooks for every progress tick, a dedicated `spider:listen` process maps durable stream events to Laravel's event system. This decouples the crawler's publish rate from HTTP request handling.
 
 **Violation upserts with node fingerprints** — `CreateAuditViolation` deduplicates by rule ID and merges affected DOM nodes, so multi-page crawls produce consolidated violation records rather than duplicates per page.
 

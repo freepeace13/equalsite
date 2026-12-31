@@ -6,9 +6,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../atoms/tooltip';
 export interface CrawlDepthOption {
   label: string;
   value: string;
-  /** Disables the option (e.g. a plan doesn't allow this depth). Selecting it is prevented client-side only — callers must still enforce the limit server-side. */
+  /** Disables the option (e.g. this depth isn't allowed here). Selecting it is prevented client-side only — callers must still enforce the limit server-side. */
   disabled?: boolean;
-  /** Tooltip shown on a disabled option. Defaults to a generic upgrade hint. */
+  /** Tooltip shown on a disabled option. Defaults to a generic hint. */
   lockedReason?: string;
 }
 
@@ -60,7 +60,7 @@ function CrawlDepth({ label, options, value, onValueChange, className }: CrawlDe
           return (
             <Tooltip key={depth.value}>
               <TooltipTrigger asChild>{option}</TooltipTrigger>
-              <TooltipContent>{depth.lockedReason ?? 'requires the Pro plan'}</TooltipContent>
+              <TooltipContent>{depth.lockedReason ?? 'not available'}</TooltipContent>
             </Tooltip>
           );
         })}

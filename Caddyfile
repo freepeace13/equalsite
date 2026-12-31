@@ -1,8 +1,20 @@
-{$APP_DOMAIN} {
-    encode gzip
-    reverse_proxy web:80
+{
+	# Keep X-Forwarded-Proto from a reverse proxy on the same machine or LAN, so
+	# Laravel generates https:// links when TLS ends there instead of here.
+	servers {
+		trusted_proxies static private_ranges
+	}
 }
 
-{$SOKETI_DOMAIN} {
-    reverse_proxy soketi:6001
+{$SITE_ADDRESS} {
+	encode gzip
+
+	# Live progress. Browsers open wss://<this site>/app/<key>.
+	handle /app/* {
+		reverse_proxy soketi:6001
+	}
+
+	handle {
+		reverse_proxy web:80
+	}
 }

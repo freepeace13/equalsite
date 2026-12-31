@@ -16,7 +16,7 @@ Equalsite is a WCAG 2.2 AA web accessibility diagnostic. **Auth is required for 
 - Errors and empty states explain what happened and what to do next — never apologetic, never a raw exception string.  
 - Say the concrete consequence, not the abstract violation ("checkout button has no accessible label" beats "missing `aria-label` attribute").  
 - **No lawsuit/legal-risk framing, anywhere in the product (locked).** Explicitly rejected as an urgency mechanism — contradicts the "not a compliance scare campaign" principle, Equalsite can't back a legal-risk claim with any authority, and it's the tactic that damaged competitors' reputations in this space. Use issue-age ("open 12 days") and open counts instead — both create real urgency from true, neutral facts.  
-- **Constrained states explain themselves plainly, never silently.** A disabled action (e.g. the Site page's "run new audit" button when the free-tier re-scan cap is active) still gets a `title` tooltip and an inline caption stating when it's available again — never just a grayed control with no explanation.
+- **Constrained states explain themselves plainly, never silently.** A disabled action (e.g. the Site page's "run new audit" button when the re-scan wait is active) still gets a `title` tooltip and an inline caption stating when it's available again — never just a grayed control with no explanation.
 
 ## 2\. Logo & mark
 
@@ -124,5 +124,4 @@ Every semantic color maps 1:1 onto a default Tailwind value — no custom palett
 ## 10\. Related docs
 
 - `architecture` — page flow, state machines, data model, the Dashboard/Sites-list/Site page definitions and the inline live-status decision (section 3.2.1).  
-- `monetization` — free/Pro plan limits that surface in UI (site cap, page cap, crawl depth, re-scan frequency, history retention).
 

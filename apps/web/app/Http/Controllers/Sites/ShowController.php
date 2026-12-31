@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Sites;
 use App\Http\Controllers\Controller;
 use App\Models\Audit;
 use App\Services\ReportPresenter;
-use App\Support\Plan\PlanLimits;
 use App\Value\Impact;
 use App\Value\ScanProgress;
 use App\Value\ScanQueue;
@@ -16,8 +15,6 @@ class ShowController extends Controller
 {
     public function __invoke(Request $request, string $domain)
     {
-        $limits = PlanLimits::for($request->user()->plan);
-
         $audits = $request->user()
             ->audits()
             // History/snapshot rendering below only ever reads impact_level and
@@ -26,7 +23,6 @@ class ShowController extends Controller
             ->with(['violations' => fn ($query) => $query->select('id', 'audit_id', 'impact_level')])
             ->where('domain', $domain)
             ->latest()
-            ->when($limits->historyRetention(), fn ($query, int $n) => $query->limit($n))
             ->get();
 
         abort_if($audits->isEmpty(), 404);
@@ -61,16 +57,16 @@ class ShowController extends Controller
             'history' => $history,
             'lastAuditUrl' => $latest->url,
             'rescan' => [
-                'availableAt' => $this->rescanAvailableAt($latest, $limits),
+                'availableAt' => $this->rescanAvailableAt($latest),
             ],
         ]);
     }
 
-    protected function rescanAvailableAt(Audit $lastAudit, PlanLimits $limits): ?string
+    protected function rescanAvailableAt(Audit $lastAudit): ?string
     {
-        $minutes = $limits->rescanFrequencyMinutes();
+        $minutes = config('spider.rescan_frequency_minutes');
 
-        if ($minutes === null) {
+        if ($minutes <= 0) {
             return null;
         }
 

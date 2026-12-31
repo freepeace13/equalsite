@@ -10,9 +10,7 @@ use Illuminate\Http\Client\ConnectionException;
 
 uses(RefreshDatabase::class);
 
-// user_id is required (NOT NULL) since the monetization migration — every
-// audit now belongs to an account, so the helper takes the owning User
-// explicitly rather than omitting user_id like it used to.
+// Every audit belongs to an account, so the helper takes the owning User.
 function makeAudit(User $user, string $crawlerId, Status $status): Audit
 {
     return Audit::create([

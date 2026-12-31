@@ -1,3 +1,0 @@
-Contact: mailto:support@equalsite.app
-Expires: 2027-07-26T00:00:00.000Z
-Preferred-Languages: en

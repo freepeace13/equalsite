@@ -79,24 +79,8 @@ test('an in-progress current audit has no score yet but still reports scan state
         );
 });
 
-test('history is capped to 5 audits for free accounts with more than 5 audits on a domain', function () {
+test('history includes every audit on a domain', function () {
     $user = User::factory()->create();
-
-    foreach (range(1, 7) as $i) {
-        $audit = makeUserAudit($user, "acme-{$i}", 'acme.com', Status::Completed);
-        $audit->forceFill(['created_at' => now()->subDays(7 - $i)])->save();
-    }
-
-    $this->actingAs($user)
-        ->get(route('sites.show', ['domain' => 'acme.com']))
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('sites/show')
-            ->has('history', 5),
-        );
-});
-
-test('history is not capped for pro accounts', function () {
-    $user = User::factory()->pro()->create();
 
     foreach (range(1, 7) as $i) {
         $audit = makeUserAudit($user, "acme-{$i}", 'acme.com', Status::Completed);
@@ -111,7 +95,7 @@ test('history is not capped for pro accounts', function () {
         );
 });
 
-test('rescan.availableAt is a future timestamp for a free account within the re-scan window', function () {
+test('rescan.availableAt is a future timestamp within the re-scan window', function () {
     $user = User::factory()->create();
     makeUserAudit($user, 'recent', 'acme.com', Status::Completed);
 
@@ -122,7 +106,7 @@ test('rescan.availableAt is a future timestamp for a free account within the re-
         );
 });
 
-test('rescan.availableAt is null for a free account once the rescan window has passed', function () {
+test('rescan.availableAt is null once the rescan window has passed', function () {
     $user = User::factory()->create();
     $audit = makeUserAudit($user, 'old', 'acme.com', Status::Completed);
     $audit->forceFill(['created_at' => now()->subHours(25)])->save();
@@ -130,15 +114,4 @@ test('rescan.availableAt is null for a free account once the rescan window has p
     $this->actingAs($user)
         ->get(route('sites.show', ['domain' => 'acme.com']))
         ->assertInertia(fn (Assert $page) => $page->where('rescan.availableAt', null));
-});
-
-test('rescan.availableAt is a future timestamp for a pro account within the re-scan window, since the rescan cap is not plan-scoped', function () {
-    $user = User::factory()->pro()->create();
-    makeUserAudit($user, 'just-scanned', 'acme.com', Status::Completed);
-
-    $this->actingAs($user)
-        ->get(route('sites.show', ['domain' => 'acme.com']))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('rescan.availableAt', fn ($value) => $value !== null && Carbon::parse($value)->isFuture()),
-        );
 });

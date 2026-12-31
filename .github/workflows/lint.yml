@@ -2,17 +2,8 @@ name: linter
 
 on:
   push:
-    branches:
-      - develop
-      - main
-      - master
-      - workos
+    branches: [main]
   pull_request:
-    branches:
-      - develop
-      - main
-      - master
-      - workos
   workflow_call:
 
 permissions:
@@ -43,19 +34,13 @@ jobs:
           pnpm install --frozen-lockfile
           cd apps/web && composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
 
-      - name: Run Pint
+      - name: Check PHP style
         working-directory: apps/web
-        run: composer lint
+        run: composer lint:check
 
-      - name: Format Frontend
+      - name: Check frontend formatting
         working-directory: apps/web
-        run: pnpm format
+        run: pnpm format:check
 
-      - name: Lint Frontend
-        run: pnpm lint
-
-      # - name: Commit Changes
-      #   uses: stefanzweifel/git-auto-commit-action@v7
-      #   with:
-      #     commit_message: fix code style
-      #     commit_options: '--no-verify'
+      - name: Lint
+        run: pnpm lintcheck

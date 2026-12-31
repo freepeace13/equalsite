@@ -6,6 +6,10 @@ gosu www php artisan route:cache
 gosu www php artisan view:cache
 gosu www php artisan storage:link || true
 
+if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
+    gosu www php artisan migrate --force
+fi
+
 if [ $# -gt 0 ]; then
     exec gosu www "$@"
 else

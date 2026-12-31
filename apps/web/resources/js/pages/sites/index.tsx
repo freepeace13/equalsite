@@ -18,7 +18,10 @@ import {
     TableHeader,
     TableRow,
 } from '@equalsite/ui';
-import { AuditRequestProvider, useAuditRequestForm } from '@/components/audit-request';
+import {
+    AuditRequestProvider,
+    useAuditRequestForm,
+} from '@/components/audit-request';
 
 type SitesIndexProps = {
     sites: Site[];
@@ -33,8 +36,8 @@ function ScoreCell({ score }: { score: number | null }) {
         score >= 90
             ? 'text-emerald-600 dark:text-emerald-400'
             : score >= 60
-                ? 'text-yellow-600 dark:text-yellow-400'
-                : 'text-red-600 dark:text-red-400';
+              ? 'text-yellow-600 dark:text-yellow-400'
+              : 'text-red-600 dark:text-red-400';
 
     return <span className={`font-medium tabular-nums ${tone}`}>{score}</span>;
 }
@@ -72,7 +75,7 @@ function SiteRow({ site }: { site: Site }) {
 }
 
 function SitesContent({ sites }: { sites: Site[] }) {
-    const auditRequestForm = useAuditRequestForm()
+    const auditRequestForm = useAuditRequestForm();
     return (
         <>
             <div className="mb-6 flex items-end justify-between gap-4">
@@ -131,10 +134,7 @@ function SitesContent({ sites }: { sites: Site[] }) {
                                         site={site}
                                     />
                                 ) : (
-                                    <SiteRow
-                                        key={site.domain}
-                                        site={site}
-                                    />
+                                    <SiteRow key={site.domain} site={site} />
                                 ),
                             )}
                         </TableBody>
@@ -142,14 +142,14 @@ function SitesContent({ sites }: { sites: Site[] }) {
                 </TableCard>
             )}
         </>
-    )
+    );
 }
 
 export default function Index({ sites }: SitesIndexProps) {
     return (
         <AuditRequestProvider>
             <Head title="Your sites" />
-            <main className="container mx-auto py-10 px-6">
+            <main className="container mx-auto px-6 py-10">
                 <SitesContent sites={sites} />
             </main>
         </AuditRequestProvider>

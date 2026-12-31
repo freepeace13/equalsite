@@ -55,7 +55,7 @@ shell: ## Open Laravel container shell
 	$(DOCKER) exec web bash
 
 crawler-shell: ## Open crawler container shell
-	$(DOCKER) exec crawler bash
+	$(DOCKER) exec crawler-worker bash
 
 mysql-shell: ## Open MySQL container shell
 	$(DOCKER) exec mysql bash
@@ -144,7 +144,7 @@ composer-install: ## Install composer dependencies
 	$(DOCKER) exec web composer install
 
 composer-update: ## Update composer dependencies
-	$(DOCKER) exec web composer Update
+	$(DOCKER) exec web composer update
 
 composer-dump: ## Dump composer autoload
 	$(DOCKER) exec web composer dump-autoload
@@ -252,15 +252,15 @@ reset: ## Reset project state (logs, redis, queues, horizon, db, artifacts, craw
 # Project Setup
 # =========================================================
 
-setup: ## Initial project setup
-	cp .env.example .env || true
+setup: ## Initial development setup
+	@test -f .env || cp .env.example .env
+	$(MAKE) crawler-secret
 	pnpm install
 	$(DOCKER) up -d --build
 	sleep 10
 	$(DOCKER) exec web composer install
 	$(DOCKER) exec web php artisan key:generate
 	$(DOCKER) exec web php artisan migrate
-	crawler-secret
 
 # =========================================================
 # Helpers

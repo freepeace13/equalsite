@@ -15,7 +15,7 @@ test('submitting the contact form sends mail and redirects with a success flash'
     $response = $this->post(route('contact.store'), [
         'name' => 'Jane Doe',
         'email' => 'jane@example.com',
-        'message' => 'How do I get a refund?',
+        'message' => 'How do I export my data?',
     ]);
 
     $response->assertRedirect(route('contact.edit'));
@@ -23,7 +23,7 @@ test('submitting the contact form sends mail and redirects with a success flash'
     Mail::assertSent(ContactMessageMail::class, function (ContactMessageMail $mail) {
         return $mail->name === 'Jane Doe'
             && $mail->email === 'jane@example.com'
-            && $mail->message === 'How do I get a refund?';
+            && $mail->message === 'How do I export my data?';
     });
 });
 
@@ -37,7 +37,7 @@ test('the contact form rejects an invalid email address', function () {
     $response = $this->post(route('contact.store'), [
         'name' => 'Jane Doe',
         'email' => 'not-an-email',
-        'message' => 'How do I get a refund?',
+        'message' => 'How do I export my data?',
     ]);
 
     $response->assertSessionHasErrors(['email']);

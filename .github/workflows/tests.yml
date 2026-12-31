@@ -2,18 +2,12 @@ name: tests
 
 on:
   push:
-    branches:
-      - develop
-      - main
-      - master
-      - workos
+    branches: [main]
   pull_request:
-    branches:
-      - develop
-      - main
-      - master
-      - workos
   workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   ci:
@@ -58,8 +52,20 @@ jobs:
         working-directory: apps/web
         run: pnpm build
 
-      - name: Tests
+      - name: Web tests
         working-directory: apps/web
         env:
           DB_DATABASE: ':memory:'
         run: ./vendor/bin/pest
+
+      - name: Type check
+        run: |
+          pnpm --filter @equalsite/web typecheck
+          pnpm --filter @equalsite/ui typecheck
+          pnpm --filter @equalsite/playwright-spider typecheck
+
+      - name: Install Chromium
+        run: pnpm --filter @equalsite/playwright-spider exec playwright install --with-deps chromium
+
+      - name: Crawler tests
+        run: pnpm --filter @equalsite/playwright-spider test --run
