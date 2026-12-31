@@ -1,4 +1,6 @@
-FROM mcr.microsoft.com/playwright:v1.60.0-jammy AS base
+# Must match the exact playwright version in package.json: the image ships the
+# browser build that version expects.
+FROM mcr.microsoft.com/playwright:v1.66.1-jammy AS base
 
 WORKDIR /app
 
@@ -15,7 +17,7 @@ COPY packages/eslint-config/package.json ./packages/eslint-config/package.json
 COPY packages/tsconfig/package.json ./packages/tsconfig/package.json
 
 # Install dependencies
-RUN pnpm install --filter @equalsite/playwright-spider
+RUN pnpm install --frozen-lockfile --filter @equalsite/playwright-spider
 
 # Copy actual source code
 COPY . .

@@ -10,11 +10,7 @@ export enum ImpactLevel {
 export type ImpactLevelKey = keyof typeof ImpactLevel;
 
 export type ScanStatus =
-    | 'queued'
-    | 'started'
-    | 'failed'
-    | 'cancelled'
-    | 'completed';
+    'queued' | 'started' | 'failed' | 'cancelled' | 'completed';
 
 export type UrlStatus = 'started' | 'failed' | 'completed' | 'skipped';
 

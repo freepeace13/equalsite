@@ -1,5 +1,5 @@
 import { SidebarInset } from '@equalsite/ui';
-import * as React from 'react';
+import type * as React from 'react';
 import type { AppVariant } from '@/types';
 
 type Props = React.ComponentProps<'main'> & {

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   ci:
-    runs-on: ubuntu-24.04 # Playwright 1.60 has no Chromium build for 26.04
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout code
