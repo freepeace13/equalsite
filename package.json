@@ -11,13 +11,13 @@
         "lintcheck": "turbo run lintcheck"
     },
     "devDependencies": {
-        "@eslint/js": "^9",
-        "eslint": "^9",
+        "@eslint/js": "^9.39.5",
+        "eslint": "^9.39.5",
         "eslint-plugin-react": "^7.37.5",
         "eslint-plugin-react-hooks": "^7.1.1",
-        "globals": "^17.6.0",
-        "turbo": "^2.0.0",
+        "globals": "^17.15.1",
+        "turbo": "^2.11.19",
         "typescript": "^6.0.3",
-        "typescript-eslint": "^8"
+        "typescript-eslint": "^8.79.0"
     }
 }
