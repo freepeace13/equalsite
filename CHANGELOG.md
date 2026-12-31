@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2027-01-01
 
 Equalsite is now open source under the AGPL-3.0 and built for self-hosting.
 
