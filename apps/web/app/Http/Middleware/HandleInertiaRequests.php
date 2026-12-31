@@ -43,7 +43,8 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            'monetizationEnabled' => (bool) config('plans.enabled'),
+            'pageCap' => config('spider.page_cap'),
+            'sourceUrl' => config('app.source_url'),
             'canRegister' => Features::enabled(Features::registration()),
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
         ];

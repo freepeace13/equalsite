@@ -1,50 +1,24 @@
 import { Button, Heading, Separator } from '@equalsite/ui';
-import { Link, usePage } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
-import { edit as editBilling } from '@/routes/billing';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { NavItem } from '@/types';
 
-function buildSidebarNavItems(monetizationEnabled: boolean): NavItem[] {
-    return [
-        {
-            title: 'Profile',
-            href: edit(),
-            icon: null,
-        },
-        {
-            title: 'Security',
-            href: editSecurity(),
-            icon: null,
-        },
-        ...(monetizationEnabled
-            ? [
-                {
-                    title: 'Billing',
-                    href: editBilling(),
-                    icon: null,
-                },
-            ]
-            : []),
-        {
-            title: 'Appearance',
-            href: editAppearance(),
-            icon: null,
-        },
-    ];
-}
+const sidebarNavItems: NavItem[] = [
+    { title: 'Profile', href: edit(), icon: null },
+    { title: 'Security', href: editSecurity(), icon: null },
+    { title: 'Appearance', href: editAppearance(), icon: null },
+];
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
-    const { monetizationEnabled } = usePage().props;
-    const sidebarNavItems = buildSidebarNavItems(monetizationEnabled);
 
     return (
-        <div className="container mx-auto py-10 px-6">
+        <div className="container mx-auto px-6 py-10">
             <Heading
                 title="Settings"
                 description="Manage your profile and account settings"

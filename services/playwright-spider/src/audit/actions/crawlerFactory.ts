@@ -80,6 +80,12 @@ export default function createPlaywrightCrawler({
             },
             launchContext: {
                 launchOptions: {
+                    // Crawlee routes Chromium through a local proxy that answers for hosts it cannot
+                    // reach with its own HTTP error page, which would then be audited as if it were
+                    // the site. Bypass it so navigation fails with the real network error instead.
+                    // `server` is required by the type but never contacted; '<-loopback>' must come
+                    // first, because Playwright otherwise appends it and proxies loopback again.
+                    proxy: { server: 'http://127.0.0.1:9', bypass: '<-loopback>,*' },
                     args: [
                         '--disable-dev-shm-usage',
                         '--disable-gpu',

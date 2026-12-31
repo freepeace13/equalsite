@@ -7,7 +7,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@equalsite/ui';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     BookOpen,
     ClipboardList,
@@ -42,24 +42,17 @@ const mainNavItems: NavItem[] = [
     },
 ];
 
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/freepeace13/equalsite',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://github.com/freepeace13/equalsite',
-        icon: BookOpen,
-    },
-];
-
 export function AppSidebar({
     breadcrumbs = [],
 }: {
     breadcrumbs?: BreadcrumbItem[];
 }) {
+    const { sourceUrl } = usePage().props;
+    const footerNavItems: NavItem[] = [
+        { title: 'Source code', href: sourceUrl, icon: FolderGit2 },
+        { title: 'Documentation', href: `${sourceUrl}#readme`, icon: BookOpen },
+    ];
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>

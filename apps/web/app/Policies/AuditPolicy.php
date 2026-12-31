@@ -28,16 +28,15 @@ class AuditPolicy
     /**
      * Determine whether the user can create models.
      *
-     * Deliberately does NOT check the free-tier site cap or the 24h
-     * re-scan-frequency rule — both need to surface a specific, helpful
-     * message (an upgrade prompt / an "available at" timestamp) rather than a
-     * bare yes/no gate, so they stay in CreateAudit::assertSiteCapAllowed()
-     * and CreateAudit::assertRescanAllowed() instead, where they're caught in
-     * StoreController and turned into redirect-back-with-errors.
+     * Deliberately does NOT check the re-scan-frequency rule — it needs to
+     * surface a specific, helpful message (an "available at" timestamp) rather
+     * than a bare yes/no gate, so it stays in CreateAudit::assertRescanAllowed(),
+     * where it's caught in StoreController and turned into
+     * redirect-back-with-errors.
      */
     public function create(User $user): bool
     {
-        // No more than one queued/started audit in flight per account, both plans.
+        // No more than one queued/started audit in flight per account.
         return ! $user->audits()->whereIn('status', [Status::Queued, Status::Started])->exists();
     }
 

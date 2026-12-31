@@ -93,13 +93,15 @@ export function humanReadableDateTime(
         nowDay === targetDay
     ) {
         return `Today, ${timeString}`;
-    } else if (nowYear === targetYear) {
-        const monthName = now.toLocaleString('default', { month: 'long' });
-        return `${monthName} ${targetDay}, ${timeString}`; // Use targetDay
-    } else {
-        const monthName = now.toLocaleString('default', { month: 'long' });
-        return `${monthName} ${targetDay}, ${targetYear} ${timeString}`; // Use targetDay/Year
     }
+
+    const monthName = target.toLocaleString('default', { month: 'long' });
+
+    if (nowYear === targetYear) {
+        return `${monthName} ${targetDay}, ${timeString}`;
+    }
+
+    return `${monthName} ${targetDay}, ${targetYear} ${timeString}`;
 }
 
 export function hostnameOf(url: string): string {

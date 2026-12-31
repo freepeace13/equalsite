@@ -42,7 +42,6 @@ const FOOTER_COLUMNS: FooterColumn[] = [
         links: [
             { label: 'Terms', href: '/terms' },
             { label: 'Privacy', href: '/privacy-policy' },
-            { label: 'Refund policy', href: '/refund-policy' },
         ],
     },
 ];
@@ -52,7 +51,7 @@ export default function GuestLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const { canRegister, canResetPassword } = usePage().props;
+    const { canRegister, canResetPassword, sourceUrl } = usePage().props;
 
     return (
         <PublicLayout>
@@ -84,7 +83,7 @@ export default function GuestLayout({
                                 real browser scans, plain-english reports.
                             </p>
                             <a
-                                href="https://github.com/freepeace13/equalsite"
+                                href={sourceUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="mt-3 inline-block text-sm text-slate-500 underline hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
@@ -115,8 +114,8 @@ export default function GuestLayout({
                     </div>
 
                     <p className="mt-10 text-xs text-slate-400 dark:text-slate-600">
-                        © {new Date().getFullYear()} equalsite. Held to the
-                        same standard we check your site against.
+                        © {new Date().getFullYear()} equalsite. Held to the same
+                        standard we check your site against.
                     </p>
                 </div>
             </footer>

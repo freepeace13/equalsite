@@ -19,6 +19,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Browser WebSocket Endpoint
+    |--------------------------------------------------------------------------
+    |
+    | Where browsers connect for live updates. PUSHER_HOST below is how the
+    | server reaches Soketi and is usually an internal hostname. Leave these
+    | empty to use the page's own origin, as compose.prod.yaml does. The
+    | VITE_* fallbacks keep .env files from before this setting working.
+    |
+    */
+
+    'client' => [
+        'host' => env('PUSHER_CLIENT_HOST', env('VITE_PUSHER_HOST')),
+        'port' => env('PUSHER_CLIENT_PORT', env('VITE_PUSHER_PORT')),
+        'scheme' => env('PUSHER_CLIENT_SCHEME', env('VITE_PUSHER_SCHEME')),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Broadcast Connections
     |--------------------------------------------------------------------------
     |

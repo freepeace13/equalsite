@@ -15,7 +15,6 @@ class GenerateUserDataExport
             'account' => [
                 'name' => $user->name,
                 'email' => $user->email,
-                'plan' => $user->plan->value,
                 'created_at' => $user->created_at->toIso8601String(),
             ],
             'audits' => $user->audits->map(fn ($audit) => [

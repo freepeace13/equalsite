@@ -7,8 +7,8 @@ use Exception;
 /**
  * Thrown by CreateAudit when the target domain is on the block list (e.g.
  * after an abuse report). Caught directly in StoreController and turned
- * into a 302 redirect-back-with-errors — mirrors SiteCapExceededException
- * and AuditInProgressException.
+ * into a 302 redirect-back-with-errors — mirrors RescanTooSoonException and
+ * AuditInProgressException.
  */
 class DomainBlockedException extends Exception
 {

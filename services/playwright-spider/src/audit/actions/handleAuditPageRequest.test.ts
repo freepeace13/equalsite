@@ -12,8 +12,8 @@ vi.mock("@axe-core/playwright", () => {
             options() {
                 return this;
             }
-            async analyze() {
-                return { violations: [] };
+            analyze() {
+                return Promise.resolve({ violations: [] });
             }
         },
     };
@@ -73,8 +73,9 @@ describe("createAuditPageRequestHandler", () => {
         const handler = createAuditPageRequestHandler(auditId, eventPublisher, makeOptions(), "/tmp/screenshots");
 
         // Cancellation is signaled partway through, once the page has already started scanning.
-        pushData.mockImplementationOnce(async () => {
+        pushData.mockImplementationOnce(() => {
             markCancelled(auditId);
+            return Promise.resolve();
         });
 
         await handler!({

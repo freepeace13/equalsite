@@ -29,12 +29,12 @@ export const Deep: Story = {
   args: { options: CRAWL_DEPTHS, value: '5', onValueChange: () => {} },
 };
 
-export const LockedForFreePlan: Story = {
+export const Locked: Story = {
   args: {
     options: CRAWL_DEPTHS.map((depth) => ({
       ...depth,
       disabled: depth.value !== '1',
-      lockedReason: 'deeper crawls require the Pro plan',
+      lockedReason: 'deeper crawls are disabled on this instance',
     })),
     value: '1',
     onValueChange: () => {},

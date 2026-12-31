@@ -11,4 +11,10 @@ class AuditCompleted extends BaseEvent
     {
         return $stream->payload;
     }
+
+    /** Browsers are told by AuditReportReady instead, once the report can be opened. */
+    public function broadcastWhen(): bool
+    {
+        return false;
+    }
 }

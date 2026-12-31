@@ -1,6 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { AdvancedSettings } from '@/components/form/advance-settings';
-import { resolveIsPro } from '@/lib/plan';
 import { AuthModal } from '@/components/auth-modal';
 import { store } from '@/routes/audit';
 import {
@@ -46,12 +45,10 @@ const FEATURE_CARDS: {
 ];
 
 export default function Welcome() {
-    const { auth, monetizationEnabled, canRegister, canResetPassword } =
-        usePage().props;
-    const isPro = resolveIsPro(auth.user, monetizationEnabled);
+    const { auth, canRegister, canResetPassword, pageCap } = usePage().props;
     const form = useForm({
         url: '',
-        crawlDepth: isPro ? '3' : '1',
+        crawlDepth: '3',
         include: '',
         exclude: '',
         sameDomain: true,
@@ -90,7 +87,7 @@ export default function Welcome() {
 
     return (
         <>
-            <Head title="Free WCAG accessibility audit" />
+            <Head title="WCAG accessibility audit" />
 
             <main>
                 {/* Hero */}
@@ -99,7 +96,7 @@ export default function Welcome() {
                         see your site the way everyone does
                     </h1>
                     <p className="mx-auto mt-4 max-w-md text-slate-600 dark:text-slate-400">
-                        free WCAG 2.2 AA scan. enter a URL, get a plain-english
+                        WCAG 2.2 AA scan. enter a URL, get a plain-english
                         accessibility report in minutes.
                     </p>
 
@@ -128,7 +125,7 @@ export default function Welcome() {
                             disabled={form.processing}
                             className="h-11 px-5"
                         >
-                            {form.processing ? 'starting…' : 'run free audit'}
+                            {form.processing ? 'starting…' : 'run audit'}
                             {!form.processing && <ArrowRightIcon />}
                         </Button>
                     </form>
@@ -140,10 +137,10 @@ export default function Welcome() {
                     )}
 
                     <p className="mt-3 text-xs text-slate-400 dark:text-slate-500">
-                        scans up to 25 pages · results in ~2 minutes
+                        scans up to {pageCap} pages · results in minutes
                     </p>
 
-                    <AdvancedSettings form={form} isPro={isPro} />
+                    <AdvancedSettings form={form} />
                 </section>
 
                 {/* Feature cards */}
@@ -175,10 +172,10 @@ export default function Welcome() {
                     }
                     setAuthModalOpen(open);
                 }}
-                defaultTab="register"
+                defaultTab={canRegister ? 'register' : 'login'}
                 canRegister={canRegister}
                 canResetPassword={canResetPassword}
-                description="log in or create an account to run this audit — we'll pick up right where you left off."
+                description="sign in to run this audit — we'll pick up right where you left off."
             />
         </>
     );

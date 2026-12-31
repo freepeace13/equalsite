@@ -1,10 +1,9 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import {
     type ChangeEventHandler,
     type ReactNode,
     type SubmitEventHandler,
 } from 'react';
-import { resolveIsPro } from '@/lib/plan';
 import {
     AdvancedSettings,
     type AuditFormData,
@@ -41,12 +40,9 @@ export function AuditRequestForm({
     stayOnPage = false,
     onSuccess,
 }: AuditRequestFormProps) {
-    const { auth, monetizationEnabled } = usePage().props;
-    const isPro = resolveIsPro(auth.user, monetizationEnabled);
-
     const form = useForm<AuditFormData>({
         url: '',
-        crawlDepth: isPro ? '3' : '1',
+        crawlDepth: '3',
         include: '',
         exclude: '',
         sameDomain: true,
@@ -128,9 +124,7 @@ export function AuditRequestForm({
 
             {caption}
 
-            {showAdvancedSettings && (
-                <AdvancedSettings form={form} isPro={isPro} />
-            )}
+            {showAdvancedSettings && <AdvancedSettings form={form} />}
         </div>
     );
 }

@@ -3,9 +3,10 @@ import { Heading } from '@equalsite/ui';
 
 type TermsProps = {
     lastUpdated: string;
+    contactEmail: string;
 };
 
-export default function Terms({ lastUpdated }: TermsProps) {
+export default function Terms({ lastUpdated, contactEmail }: TermsProps) {
     return (
         <>
             <Head title="Terms of Service" />
@@ -77,40 +78,12 @@ export default function Terms({ lastUpdated }: TermsProps) {
 
                     <section>
                         <h2 className="font-medium text-slate-900 dark:text-slate-100">
-                            5. Plans, billing, and payment
-                        </h2>
-                        <p className="mt-2">
-                            Paid plans are billed on a recurring basis through
-                            our payment processor, Paddle. See our{' '}
-                            <a href="/refund-policy" className="underline">
-                                Refund/Cancellation Policy
-                            </a>{' '}
-                            for how billing periods, cancellation, and refunds
-                            work.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="font-medium text-slate-900 dark:text-slate-100">
-                            6. Plan limits
-                        </h2>
-                        <p className="mt-2">
-                            Free and Pro plans carry different scan, site, and
-                            history limits. Current limits are published
-                            in-product and may change from time to time; changes
-                            won't retroactively reduce access you've already
-                            paid for during a billing period.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="font-medium text-slate-900 dark:text-slate-100">
-                            7. Data ownership
+                            5. Data ownership
                         </h2>
                         <p className="mt-2">
                             You own the content of the sites you scan and the
                             audit results generated from them. See our{' '}
-                            <a href="/privacy" className="underline">
+                            <a href="/privacy-policy" className="underline">
                                 Privacy Policy
                             </a>{' '}
                             for how we handle that data.
@@ -119,19 +92,20 @@ export default function Terms({ lastUpdated }: TermsProps) {
 
                     <section>
                         <h2 className="font-medium text-slate-900 dark:text-slate-100">
-                            8. Intellectual property
+                            6. Intellectual property
                         </h2>
                         <p className="mt-2">
-                            The Equalsite name, product, and underlying software
-                            are our intellectual property. These Terms don't
-                            grant you any rights to our trademarks or branding
-                            beyond what's needed to use the Service.
+                            Equalsite is free software licensed under the GNU
+                            Affero General Public License v3.0. You can get the
+                            source from the link in the footer. These Terms
+                            cover your use of this hosted instance and don't
+                            limit your rights under that license.
                         </p>
                     </section>
 
                     <section>
                         <h2 className="font-medium text-slate-900 dark:text-slate-100">
-                            9. Service availability
+                            7. Service availability
                         </h2>
                         <p className="mt-2">
                             We aim for high availability but don't guarantee the
@@ -143,7 +117,7 @@ export default function Terms({ lastUpdated }: TermsProps) {
 
                     <section>
                         <h2 className="font-medium text-slate-900 dark:text-slate-100">
-                            10. Limitation of liability
+                            8. Limitation of liability
                         </h2>
                         <p className="mt-2">
                             To the maximum extent permitted by law, Equalsite is
@@ -156,7 +130,7 @@ export default function Terms({ lastUpdated }: TermsProps) {
 
                     <section>
                         <h2 className="font-medium text-slate-900 dark:text-slate-100">
-                            11. Termination
+                            9. Termination
                         </h2>
                         <p className="mt-2">
                             You may stop using the Service and delete your
@@ -168,18 +142,18 @@ export default function Terms({ lastUpdated }: TermsProps) {
 
                     <section>
                         <h2 className="font-medium text-slate-900 dark:text-slate-100">
-                            12. Governing law
+                            10. Governing law
                         </h2>
                         <p className="mt-2">
-                            These Terms are governed by the laws of the
-                            jurisdiction in which Equalsite is incorporated,
+                            These Terms are governed by the laws of the place
+                            where the operator of this instance is established,
                             without regard to conflict of law principles.
                         </p>
                     </section>
 
                     <section>
                         <h2 className="font-medium text-slate-900 dark:text-slate-100">
-                            13. Changes to these terms
+                            11. Changes to these terms
                         </h2>
                         <p className="mt-2">
                             We may update these Terms from time to time. We'll
@@ -191,15 +165,15 @@ export default function Terms({ lastUpdated }: TermsProps) {
 
                     <section>
                         <h2 className="font-medium text-slate-900 dark:text-slate-100">
-                            14. Contact
+                            12. Contact
                         </h2>
                         <p className="mt-2">
                             Questions about these Terms? Reach us at{' '}
                             <a
-                                href="mailto:support@equalsite.app"
+                                href={`mailto:${contactEmail}`}
                                 className="underline"
                             >
-                                support@equalsite.app
+                                {contactEmail}
                             </a>{' '}
                             or via our{' '}
                             <a href="/contact" className="underline">

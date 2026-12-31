@@ -2,7 +2,7 @@
 
 A dedicated **Node.js crawler service** that performs headless browser audits. It exposes a small Express API for job management, processes crawl jobs via **BullMQ**, runs **Playwright** + **Crawlee** for page discovery, and executes **axe-core** WCAG checks on every crawled page.
 
-Events stream to Laravel through **Redis Streams**; Laravel pulls completed artifact datasets via an authenticated download endpoint.
+Events stream to Laravel through **Redis Streams**; results are written to storage shared with Laravel.
 
 ---
 
@@ -15,7 +15,7 @@ Events stream to Laravel through **Redis Streams**; Laravel pulls completed arti
 | Page crawling | Crawlee `PlaywrightCrawler` with same-domain link following |
 | Accessibility scanning | `@axe-core/playwright` — WCAG 2.x / 2.2 AA tags |
 | Progress reporting | Redis Stream publisher (`XADD`) |
-| Artifact delivery | Zip Crawlee datasets → served at `GET /download/:auditId`, deleted once Laravel downloads it |
+| Artifact delivery | Copy the Crawlee dataset and screenshots to shared storage (local directory or S3) |
 | Audit state | Redis-backed repository (`spider-cache:audits`) |
 
 ---
@@ -61,7 +61,6 @@ Authentication: `Authorization: Bearer <CRAWLER_SECRET>`
 | `GET` | `/healthcheck` | Health check (redis, queue, and artifact storage read/write status) |
 | `POST` | `/audit` | Enqueue a new audit |
 | `DELETE` | `/audit/:auditId` | Cancel a queued or running audit |
-| `GET` | `/download/:auditId` | Download the zipped artifact archive for a completed audit; deletes it once the download finishes |
 
 ### Create audit request
 
@@ -106,15 +105,13 @@ Worker picks job
   │         ├─ AxeBuilder.withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
   │         ├─ processAxeResult → Crawlee dataset + audit.page.completed
   │         └─ audit.progress event
-  ├─ artifactService.compress → zip Crawlee dataset to storage/archives/{auditId}.zip
+  ├─ artifactStorage.publish → audits/{auditId}/artifacts and /screenshots in shared storage
   ├─ auditService.completeAudit → audit.completed
   └─ performCleanUp: teardown crawler, delete Redis record
 
-Laravel (AuditStatusSubscriber, on audit.completed)
+Laravel (AuditReactor, on audit.completed)
   │
-  ├─ GET /download/:auditId (Bearer CRAWLER_SECRET) → streams the zip
-  ├─ artifactService.cleanup (crawler-api) → deletes the zip once the download completes
-  └─ UnzipCrawlerArtifacts + ProcessAuditArtifacts job → parses axe JSON into audit_violations
+  └─ ProcessAuditArtifacts job → reads axe JSON from shared storage into audit_violations
 ```
 
 ### Key source files
@@ -125,7 +122,7 @@ src/
 ├── worker.ts                          # BullMQ worker entry
 ├── app.ts                             # Express app setup
 ├── routes/index.ts                    # /api/v1 routes
-├── app/controllers/auditController.ts
+├── app/controllers/                   # create, cancel, healthcheck
 ├── app/services/queue.ts              # BullMQ queue + worker factory
 ├── app/adapters/
 │   ├── redisAuditRepository.ts        # Audit entity CRUD
@@ -138,7 +135,7 @@ src/
     │   └── runAudit.ts                # Orchestration
     └── services/
         ├── auditService.ts            # Status transitions + events
-        └── artifactService.ts         # Zip/compress/cleanup of Crawlee datasets
+        └── artifactStorage.ts         # Publishes results to local or S3 storage
 ```
 
 ### Crawler configuration
@@ -158,7 +155,7 @@ const axeResults = await new AxeBuilder({ page })
     .analyze();
 ```
 
-Only violations are collected (passes/incomplete are excluded by default). Results are pushed to the Crawlee dataset as JSON and included in the artifact zip for Laravel to download.
+Only violations are collected (passes/incomplete are excluded by default). Results are pushed to the Crawlee dataset as JSON and published to shared storage for Laravel to import.
 
 ---
 
@@ -166,10 +163,10 @@ Only violations are collected (passes/incomplete are excluded by default). Resul
 
 | Direction | Mechanism | Auth |
 |-----------|-----------|------|
-| Laravel → this service | HTTP `POST/DELETE /api/v1/audit`, `GET /api/v1/download/:auditId` | Bearer `CRAWLER_SECRET` |
+| Laravel → this service | HTTP `POST/DELETE /api/v1/audit` | Bearer `CRAWLER_SECRET` |
 | This service → Laravel (events) | Redis Stream `equalsite:crawler:events` | — |
 
-Laravel's `php artisan crawler:listen` consumes the Redis Stream and maps events to domain events + WebSocket broadcasts. On `audit.completed`, Laravel's `AuditStatusSubscriber` downloads the zipped Crawlee dataset from `GET /download/:auditId` and dispatches `ProcessAuditArtifacts` to parse it into violation records.
+Laravel's `php artisan spider:listen` consumes the Redis Stream and maps events to domain events + WebSocket broadcasts. On `audit.completed`, Laravel's `AuditReactor` dispatches `ProcessAuditArtifacts`, which reads the published dataset and stores it as violation records.
 
 ---
 
@@ -178,7 +175,7 @@ Laravel's `php artisan crawler:listen` consumes the Redis Stream and maps events
 | Path | Contents |
 |------|----------|
 | `storage/artifacts/{auditId}/` | Crawlee dataset files during a run |
-| `storage/archives/{auditId}.zip` | Zipped artifacts awaiting download (deleted once Laravel downloads it) |
+| `AUDIT_ARTIFACTS_PATH` or S3 bucket, `audits/{auditId}/` | Published results, read by Laravel |
 | Redis `spider-cache:audits` | In-flight audit entity state |
 | Redis `crawl-queue` | BullMQ job queue |
 | Redis `equalsite:crawler:events` | Event stream |
@@ -221,6 +218,10 @@ Environment variables:
 | `REDIS_HOST` | `redis` | Redis for BullMQ + streams |
 | `REDIS_PORT` | `6379` | |
 | `STREAM_NAME` | `equalsite:crawler:events` | Event stream key |
+| `STORAGE_DRIVER` | `local` | `local` or `s3`; must match Laravel's `AUDIT_ARTIFACTS_DRIVER` |
+| `AUDIT_ARTIFACTS_PATH` | `storage/audit-artifacts` | Directory for the `local` driver |
+| `AUDIT_ARTIFACTS_BUCKET`, `_REGION`, `_ENDPOINT`, `_KEY`, `_SECRET`, `_USE_PATH_STYLE` | — | Bucket for the `s3` driver |
+| `SENTRY_DSN` | — | Optional error reporting |
 
 ### Production build
 
@@ -265,7 +266,7 @@ Vitest is configured for unit tests. Run from this directory or via `pnpm test` 
 
 **Redis Streams over HTTP webhooks for progress** — Progress events are high-frequency and fire-and-forget. Streams provide durable delivery with consumer groups, so Laravel can catch up after restarts without the crawler tracking delivery state.
 
-**Crawlee datasets as the artifact format** — Crawlee's built-in dataset storage produces structured JSON per page. Zipping this for Laravel to pull (rather than pushing it) keeps the crawler stateless after cleanup — Laravel owns persistence, and the crawler doesn't need to track callback delivery success/retries.
+**Crawlee datasets as the artifact format** — Crawlee's built-in dataset storage produces structured JSON per page. Publishing it to shared storage keeps the crawler stateless after cleanup: Laravel owns persistence, and there is no transfer between the services to retry.
 
 **Shared types via `@equalsite/types`** — `EventEnum`, `CreateAuditRequestBody`, and stream payload types are authored once and imported here and in the React frontend, preventing contract drift between the three runtimes (Node API, Node worker UI types, React).
 
@@ -275,14 +276,14 @@ Vitest is configured for unit tests. Run from this directory or via `pnpm test` 
 
 ## Event types
 
-Published to `STREAM_NAME` (consumed by Laravel's `crawler:listen`):
+Published to `STREAM_NAME` (consumed by Laravel's `spider:listen`):
 
 | Event | When |
 |-------|------|
 | `audit.started` | Worker begins crawling |
 | `audit.progress` | Page scan completes (includes % and severity breakdown) |
 | `audit.page.completed` | Individual page axe results available |
-| `audit.completed` | All pages scanned, artifact zip ready for download |
+| `audit.completed` | All pages scanned, results published to storage |
 | `audit.failed` | Unrecoverable error during crawl |
 
-Event shapes are defined in `@equalsite/types` (`src/events.ts`) and mapped in Laravel's `ConsumeCrawlerStreams` command.
+Event shapes are defined in `@equalsite/types` (`src/events.ts`) and mapped in Laravel's `SpiderListenCommand`.

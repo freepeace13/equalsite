@@ -1,5 +1,6 @@
 {
     "name": "@equalsite/web",
+    "license": "AGPL-3.0-only",
     "$schema": "https://www.schemastore.org/package.json",
     "private": true,
     "type": "module",

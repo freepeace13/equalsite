@@ -31,7 +31,7 @@ export default function AccessibilityStatement({
                             aria-hidden="true"
                         />
                         <p>
-                            equalsite.app targets{' '}
+                            Equalsite targets{' '}
                             <strong className="font-medium text-slate-900 dark:text-slate-100">
                                 WCAG 2.2 Level AA
                             </strong>{' '}
@@ -45,13 +45,12 @@ export default function AccessibilityStatement({
                             How we test this site
                         </h2>
                         <p className="mt-2">
-                            We run axe-core against every page we ship, the
-                            same automated engine your audits use, and pair it
-                            with manual keyboard and screen-reader checks
-                            (NVDA and VoiceOver) before release. Automated
-                            tools catch roughly a third to half of real
-                            issues, which is exactly why manual review isn't
-                            optional here.
+                            We run axe-core against every page we ship, the same
+                            automated engine your audits use, and pair it with
+                            manual keyboard and screen-reader checks (NVDA and
+                            VoiceOver) before release. Automated tools catch
+                            roughly a third to half of real issues, which is
+                            exactly why manual review isn't optional here.
                         </p>
                     </section>
 
@@ -62,11 +61,11 @@ export default function AccessibilityStatement({
                         <p className="mt-2">
                             Some report visualizations (the score trend chart
                             and screenshot annotations) rely on color to
-                            highlight severity in addition to labels and
-                            icons — we're working through the remaining
-                            contrast edge cases in dark mode. If you hit a
-                            limitation that isn't listed here, tell us; that's
-                            how this list gets accurate.
+                            highlight severity in addition to labels and icons —
+                            we're working through the remaining contrast edge
+                            cases in dark mode. If you hit a limitation that
+                            isn't listed here, tell us; that's how this list
+                            gets accurate.
                         </p>
                     </section>
 
@@ -84,9 +83,9 @@ export default function AccessibilityStatement({
                             >
                                 {contactEmail}
                             </a>{' '}
-                            with the page URL and what happened. We treat
-                            these the same way we treat a security report —
-                            triaged and answered, not filed away.
+                            with the page URL and what happened. We treat these
+                            the same way we treat a security report — triaged
+                            and answered, not filed away.
                         </p>
                     </section>
 

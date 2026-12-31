@@ -2,13 +2,6 @@
 
 FROM composer:2 AS composer-deps
 WORKDIR /app
-# No .env exists at build time, and config/app.php defaults APP_ENV to
-# 'production' when unset — without this, the artisan commands below would
-# boot the app in "production" mode and trip AppServiceProvider's Paddle
-# webhook secret check. This ENV is stage-local (COPY --from doesn't carry
-# it into the runtime stage), so the real container still gets
-# APP_ENV=production from .env at runtime.
-ENV APP_ENV=local
 COPY apps/web/composer.json apps/web/composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --optimize-autoloader --ignore-platform-reqs
 COPY apps/web ./
@@ -48,19 +41,6 @@ COPY --from=composer-deps /app/resources/js/actions ./apps/web/resources/js/acti
 COPY --from=composer-deps /app/resources/js/routes ./apps/web/resources/js/routes
 COPY --from=composer-deps /app/resources/js/wayfinder ./apps/web/resources/js/wayfinder
 
-ARG VITE_APP_NAME
-ARG VITE_PUSHER_APP_KEY
-ARG VITE_PUSHER_HOST
-ARG VITE_PUSHER_PORT
-ARG VITE_PUSHER_SCHEME
-ARG VITE_PUSHER_APP_CLUSTER
-ENV VITE_APP_NAME=$VITE_APP_NAME \
-    VITE_PUSHER_APP_KEY=$VITE_PUSHER_APP_KEY \
-    VITE_PUSHER_HOST=$VITE_PUSHER_HOST \
-    VITE_PUSHER_PORT=$VITE_PUSHER_PORT \
-    VITE_PUSHER_SCHEME=$VITE_PUSHER_SCHEME \
-    VITE_PUSHER_APP_CLUSTER=$VITE_PUSHER_APP_CLUSTER
-
 RUN pnpm --filter @equalsite/types build && pnpm --filter @equalsite/ui build
 RUN pnpm --filter @equalsite/web build
 
@@ -77,7 +57,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /run/php /var/log/supervisor
 
-RUN groupadd www && useradd -ms /bin/bash --no-user-group -g www www
+# The crawler image runs as the same uid/gid, so both sides can read, write and
+# delete files on the shared audit-artifacts volume.
+RUN groupadd -g 1000 www && useradd -ms /bin/bash --no-user-group -u 1000 -g www www
 
 # Debian's default nginx.conf runs worker processes as www-data, but the
 # php-fpm socket below is owned by www:www (mode 0660) to match the pool's
@@ -98,7 +80,8 @@ COPY apps/web/docker/production/supervisord.conf /etc/supervisor/conf.d/supervis
 COPY apps/web/docker/production/start-container /usr/local/bin/start-container
 RUN chmod +x /usr/local/bin/start-container \
     && rm -f /etc/nginx/sites-enabled/default.conf 2>/dev/null; true \
-    && chown -R www:www storage bootstrap/cache
+    && mkdir -p /shared/audit-artifacts \
+    && chown -R www:www storage bootstrap/cache /shared/audit-artifacts
 
 EXPOSE 80
 ENTRYPOINT ["start-container"]

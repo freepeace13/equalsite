@@ -1,5 +1,6 @@
 {
     "name": "@equalsite/types",
+    "license": "AGPL-3.0-only",
     "private": true,
     "version": "1.0.0",
     "main": "./dist/index.js",

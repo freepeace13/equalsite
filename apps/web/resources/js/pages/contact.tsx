@@ -30,7 +30,7 @@ export default function Contact() {
             <main className="mx-auto max-w-2xl px-6 py-16">
                 <Heading
                     title="Contact us"
-                    description="Questions about billing, refunds, or your data — we read every message."
+                    description="Questions about your account, your data, or a scan? Send us a message."
                 />
 
                 <form onSubmit={handleSubmit} className="mt-8 space-y-6">
@@ -82,10 +82,6 @@ export default function Contact() {
                         {form.processing ? 'Sending…' : 'Send message'}
                     </Button>
                 </form>
-
-                <p className="mt-6 text-xs text-slate-400 dark:text-slate-500">
-                    We aim to respond within 2 business days.
-                </p>
             </main>
         </>
     );

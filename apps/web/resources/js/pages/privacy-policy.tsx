@@ -3,9 +3,13 @@ import { Heading } from '@equalsite/ui';
 
 type PrivacyPolicyProps = {
     lastUpdated: string;
+    contactEmail: string;
 };
 
-export default function PrivacyPolicy({ lastUpdated }: PrivacyPolicyProps) {
+export default function PrivacyPolicy({
+    lastUpdated,
+    contactEmail,
+}: PrivacyPolicyProps) {
     return (
         <>
             <Head title="Privacy Policy" />
@@ -31,11 +35,6 @@ export default function PrivacyPolicy({ lastUpdated }: PrivacyPolicyProps) {
                                 password hash, collected when you register.
                             </li>
                             <li>
-                                Payment data — handled by our Merchant of
-                                Record, Paddle. Equalsite never sees or stores
-                                your card details.
-                            </li>
-                            <li>
                                 Audited site content — pages we crawl on your
                                 behalf, their DOM structure, and the axe-core
                                 violation data we extract from them.
@@ -54,9 +53,8 @@ export default function PrivacyPolicy({ lastUpdated }: PrivacyPolicyProps) {
                         </h2>
                         <p className="mt-2">
                             We use your data to deliver the Service — running
-                            scans, generating reports, billing your plan, and
-                            responding to support requests. We don't sell your
-                            data to third parties.
+                            scans, generating reports, and responding to support
+                            requests. We don't sell your data to third parties.
                         </p>
                     </section>
 
@@ -69,21 +67,6 @@ export default function PrivacyPolicy({ lastUpdated }: PrivacyPolicyProps) {
                             help us run the Service:
                         </p>
                         <ul className="mt-2 list-disc space-y-1 pl-5">
-                            <li>
-                                <strong>Paddle</strong> — payment processing,
-                                acting as our Merchant of Record. Paddle
-                                publishes its own{' '}
-                                <a
-                                    href="https://www.paddle.com/legal"
-                                    className="underline"
-                                    target="_blank"
-                                    rel="noreferrer"
-                                >
-                                    Data Processing Agreement
-                                </a>
-                                , which covers its processing of your payment
-                                data on our behalf.
-                            </li>
                             <li>
                                 <strong>
                                     Our hosting/infrastructure provider
@@ -110,12 +93,10 @@ export default function PrivacyPolicy({ lastUpdated }: PrivacyPolicyProps) {
                             4. Data retention
                         </h2>
                         <p className="mt-2">
-                            We retain audit data for up to 24 months after the
-                            most recent scan of that site, or until you delete
-                            your account, whichever is sooner. Deleting your
-                            account permanently deletes your account data, audit
-                            history, and stored scan artifacts — it isn't just
-                            hidden from view.
+                            We keep audit data until you delete your account.
+                            Deleting your account permanently deletes your
+                            account data, audit history, and stored scan
+                            artifacts — it isn't just hidden from view.
                         </p>
                     </section>
 
@@ -131,10 +112,10 @@ export default function PrivacyPolicy({ lastUpdated }: PrivacyPolicyProps) {
                             Profile, or delete your account entirely from the
                             same page. Contact us at{' '}
                             <a
-                                href="mailto:support@equalsite.app"
+                                href={`mailto:${contactEmail}`}
                                 className="underline"
                             >
-                                support@equalsite.app
+                                {contactEmail}
                             </a>{' '}
                             to exercise any other rights.
                         </p>
@@ -222,10 +203,10 @@ export default function PrivacyPolicy({ lastUpdated }: PrivacyPolicyProps) {
                             Questions about this policy, or want to exercise a
                             data right? Email{' '}
                             <a
-                                href="mailto:support@equalsite.app"
+                                href={`mailto:${contactEmail}`}
                                 className="underline"
                             >
-                                support@equalsite.app
+                                {contactEmail}
                             </a>{' '}
                             or use our{' '}
                             <a href="/contact" className="underline">

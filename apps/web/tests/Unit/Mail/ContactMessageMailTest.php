@@ -9,7 +9,7 @@ uses(TestCase::class);
 test('the envelope is addressed to the configured support email with a reply-to of the sender', function () {
     Config::set('services.support.email', 'support@example.test');
 
-    $mail = new ContactMessageMail('Jane Doe', 'jane@example.com', 'Refunds question');
+    $mail = new ContactMessageMail('Jane Doe', 'jane@example.com', 'Data export question');
 
     $envelope = $mail->envelope();
 
@@ -21,12 +21,12 @@ test('the envelope is addressed to the configured support email with a reply-to 
 });
 
 test('the rendered mail contains the sender name and message body', function () {
-    $mail = new ContactMessageMail('Jane Doe', 'jane@example.com', 'Refunds question');
+    $mail = new ContactMessageMail('Jane Doe', 'jane@example.com', 'Data export question');
 
     $rendered = $mail->render();
 
     expect($rendered)
         ->toContain('Jane Doe')
         ->toContain('jane@example.com')
-        ->toContain('Refunds question');
+        ->toContain('Data export question');
 });

@@ -6,8 +6,8 @@ use Carbon\CarbonInterface;
 use Exception;
 
 /**
- * Thrown by CreateAudit when a free-tier account tries to re-scan a domain
- * before its plan's re-scan-frequency window has elapsed. Caught directly in
+ * Thrown by CreateAudit when an account tries to re-scan a domain
+ * before the re-scan-frequency window has elapsed. Caught directly in
  * StoreController and turned into a 302 redirect-back-with-errors — this is
  * response shaping (it carries a computed "available at" timestamp), not a
  * yes/no authorization gate, so it deliberately isn't a policy check.

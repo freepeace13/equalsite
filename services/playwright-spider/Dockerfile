@@ -26,4 +26,11 @@ FROM base AS production
 
 RUN pnpm build
 
+# Same uid/gid as the web image's www user — see the shared audit-artifacts
+# volume in compose.prod.yaml.
+ENV HOME=/home/crawler
+RUN mkdir -p "$HOME" storage /shared/audit-artifacts \
+    && chown -R 1000:1000 "$HOME" storage /shared/audit-artifacts
+USER 1000:1000
+
 CMD ["node", "dist/server.js"]

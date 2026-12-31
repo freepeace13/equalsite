@@ -8,6 +8,8 @@ const ERROR_CODE_MESSAGES: Record<CrawlErrorCode, string> = {
     tls_error: 'This page has an invalid or expired SSL certificate.',
     http_error: 'The server returned an error when we tried to load this page.',
     internal_error: 'Something went wrong while scanning this page.',
+    abandoned_incomplete:
+        'The scan ended before this page could be checked. Try running it again.',
 };
 
 const GENERIC_FALLBACK = 'An unexpected error occurred.';

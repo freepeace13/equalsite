@@ -15,8 +15,8 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FaqController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PrivacyController;
-use App\Http\Controllers\RefundPolicyController;
 use App\Http\Controllers\SecurityController;
+use App\Http\Controllers\SecurityTxtController;
 use App\Http\Controllers\Sites\IndexController;
 use App\Http\Controllers\Sites\ShowController;
 use App\Http\Controllers\TermsController;
@@ -33,8 +33,8 @@ Route::get('/faq', FaqController::class)->name('faq');
 Route::get('/accessibility-statement', AccessibilityController::class)->name('accessibility-statement');
 Route::get('/terms', TermsController::class)->name('terms');
 Route::get('/privacy-policy', PrivacyController::class)->name('privacy-policy');
-Route::get('/refund-policy', RefundPolicyController::class)->name('refund');
 Route::get('/security', SecurityController::class)->name('security');
+Route::get('/.well-known/security.txt', SecurityTxtController::class)->name('security.txt');
 
 // Intentionally outside the auth group — the signed URL itself (time-bound, tamper-evident)
 // is the access control, matching how the s3/B2 temporaryUrl() path works in production.

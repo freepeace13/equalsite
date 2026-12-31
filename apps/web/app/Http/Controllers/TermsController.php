@@ -10,7 +10,8 @@ class TermsController extends Controller
     public function __invoke(): Response
     {
         return Inertia::render('terms', [
-            'lastUpdated' => '2026-07-26',
+            'lastUpdated' => '2027-01-01',
+            'contactEmail' => config('services.support.email'),
         ]);
     }
 }

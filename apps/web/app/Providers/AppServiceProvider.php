@@ -51,46 +51,20 @@ class AppServiceProvider extends ServiceProvider
                     ->uncompromised()
                 : null,
         );
-
-        $this->assertPaddleWebhookSecretIsConfigured();
-    }
-
-    /**
-     * An empty PADDLE_WEBHOOK_SECRET makes Cashier's WebhookController skip
-     * signature verification entirely; the committed .env.example placeholder
-     * value is public, so leaving it in place verifies nothing either — both
-     * let anyone forge a `subscription.created` webhook and grant themselves
-     * Pro for free. Fail hard in production rather than let either ship
-     * silently.
-     */
-    protected function assertPaddleWebhookSecretIsConfigured(): void
-    {
-        if (! app()->isProduction()) {
-            return;
-        }
-
-        $secret = config('cashier.webhook_secret');
-
-        abort_unless(
-            filled($secret) && $secret !== 'your-paddle-webhook-secret',
-            500,
-            'PADDLE_WEBHOOK_SECRET is missing or still set to the .env.example placeholder value.'
-        );
     }
 
     /**
      * Configure rate limiting.
      *
      * This throttles raw submission volume on POST /audit — independent of,
-     * and in addition to, the 24h same-site re-scan business rule enforced in
-     * CreateAudit::assertRescanAllowed(). It knows nothing about domains or
-     * plan, only a rolling per-minute window keyed by user id.
+     * and in addition to, the same-site re-scan business rule enforced in
+     * CreateAudit::assertRescanAllowed(). It knows nothing about
+     * domains, only a rolling per-minute window keyed by user id.
      *
-     * Flat and plan-agnostic on purpose: the "1 in-flight audit per account"
-     * policy check (AuditPolicy::create()) and per-plan queue priority
-     * already gate real infrastructure load, so this limiter's only job is
-     * to stop someone hammering the submit button/form endpoint — not to
-     * ration audit volume by tier.
+     * The "1 in-flight audit per account" policy check
+     * (AuditPolicy::create()) already gates real infrastructure load, so this
+     * limiter's only job is to stop someone hammering the submit button/form
+     * endpoint.
      *
      * ->after() defers the hit until the response is known instead of
      * charging it up front. AuditCreateRequest's validation/authorization
