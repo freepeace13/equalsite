@@ -4,9 +4,11 @@ namespace App\Jobs;
 
 use App\Actions\CreateAuditViolation;
 use App\Contracts\ArtifactRepository;
+use App\Events\Audit\AuditReportReady;
 use App\Models\Audit;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
 
 class ProcessAuditArtifacts implements ShouldQueue
 {
@@ -33,6 +35,16 @@ class ProcessAuditArtifacts implements ShouldQueue
                     $violation
                 );
             }
+        }
+
+        event(AuditReportReady::forAudit($audit));
+    }
+
+    /** Without this, the progress page would wait forever for a report that failed to import. */
+    public function failed(?Throwable $exception): void
+    {
+        if ($audit = Audit::findById($this->crawlerId)) {
+            event(AuditReportReady::forAudit($audit));
         }
     }
 }

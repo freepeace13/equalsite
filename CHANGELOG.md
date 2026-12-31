@@ -29,6 +29,8 @@ Equalsite is now open source under the AGPL-3.0 and built for self-hosting.
 - A site that can't be reached is reported as failed. Before, an error page could be
   audited in its place and given a score.
 - An audit in which no page could be scanned fails instead of scoring 100.
+- "View report" appears once the report is ready. Before, clicking it straight away
+  could show a 404 page.
 - The start page is no longer scanned twice on `http://` sites.
 - Dates on the dashboard, sites and audits pages show the right month.
 - The browser tab icon is Equalsite's own.
